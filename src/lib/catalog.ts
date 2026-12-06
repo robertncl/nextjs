@@ -146,6 +146,26 @@ export function getCategoryLabel(id: CategoryId): string {
   return CATEGORIES.find((c) => c.id === id)!.label;
 }
 
+export function isCategory(value: string): value is CategoryId {
+  return CATEGORIES.some((c) => c.id === value);
+}
+
+const FEATURED = ["orthopedic-dog-bed", "sisal-scratching-post", "starter-aquarium", "wood-perch-set"];
+
+export function getFeaturedProducts(): Product[] {
+  return FEATURED.map((slug) => getProduct(slug)!);
+}
+
+// Case-insensitive match on name and summary; every word in the query must appear.
+export function searchProducts({ category, query }: { category?: CategoryId; query?: string }): Product[] {
+  const words = (query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return PRODUCTS.filter((p) => {
+    if (category && p.category !== category) return false;
+    const text = `${p.name} ${p.summary}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatPrice(cents: number): string {

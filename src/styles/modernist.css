@@ -292,3 +292,51 @@ a:hover { color: var(--blue-hover); }
   padding: var(--space-2) 0;
   border-bottom: var(--stroke-hair) solid var(--rule);
 }
+
+/* Text input: same 44px height and 2px ink edge as the buttons */
+.m-input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--stroke-rule) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+/* Shop filters: search box, then category chips */
+.m-filters {
+  display: grid;
+  gap: var(--space-4);
+}
+.m-search {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+.m-search__row { display: flex; gap: var(--space-2); }
+.m-search__row .m-input { flex: 1; min-width: 0; }
+
+.m-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.m-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--stroke-hair) solid var(--rule);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.m-chip:hover { border-color: var(--ink); color: var(--ink); }
+.m-chip[aria-current="page"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
