@@ -28,7 +28,7 @@ export function CartView() {
   }
 
   return (
-    <div className="m-split m-split--cart">
+    <div className="m-split m-split--aside">
       <ul className="m-cart" aria-label="Items in your cart">
         {items.map(({ product, quantity, lineTotal }) => (
           <li key={product.slug} className="m-cart__line">
@@ -77,6 +77,11 @@ export function CartView() {
           </div>
         </dl>
         <p className="m-label">Shipping is added at checkout.</p>
+        <p className="m-back">
+          <Link className="m-btn m-btn--primary" href="/checkout">
+            Checkout
+          </Link>
+        </p>
         <p className="m-back">
           <Link href="/shop">Continue shopping</Link>
         </p>
