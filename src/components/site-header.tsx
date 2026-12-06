@@ -10,6 +10,7 @@ export function SiteHeader() {
         </Link>
         <nav className="m-nav" aria-label="Primary">
           <NavLink href="/">Home</NavLink>
+          <NavLink href="/shop">Shop</NavLink>
         </nav>
       </div>
     </header>

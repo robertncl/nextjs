@@ -25,7 +25,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="m-stack">
       <p className="m-back">
-        <Link href="/">← All products</Link>
+        <Link href={`/shop?category=${product.category}`}>← {getCategoryLabel(product.category)}</Link>
       </p>
 
       <div className="m-split">
