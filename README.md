@@ -11,15 +11,9 @@ First, run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app opens in your default browser at [http://localhost:3000](http://localhost:3000) once the server is ready. Pass Next.js options after `--` (for example `npm run dev -- -p 4000`), or set `BROWSER=none` to skip opening the browser.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
