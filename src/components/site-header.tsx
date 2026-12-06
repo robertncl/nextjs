@@ -1,0 +1,17 @@
+import Link from "next/link";
+import { NavLink } from "@/components/nav-link";
+
+export function SiteHeader() {
+  return (
+    <header className="m-header">
+      <div className="m-container m-header__inner">
+        <Link className="m-product" href="/">
+          Pet Store
+        </Link>
+        <nav className="m-nav" aria-label="Primary">
+          <NavLink href="/">Home</NavLink>
+        </nav>
+      </div>
+    </header>
+  );
+}

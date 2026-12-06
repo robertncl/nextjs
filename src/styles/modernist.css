@@ -82,6 +82,14 @@ a:hover { color: var(--blue-hover); }
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
+.m-heading-1 {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 44px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
 .m-heading-2 {
   margin: 0;
   font-size: 28px;
@@ -109,6 +117,34 @@ a:hover { color: var(--blue-hover); }
   background: var(--paper-2);
   padding: 2px 6px;
 }
+
+/* Page frame: header, main, footer; footer stays at the bottom on short pages */
+.m-page {
+  min-height: calc(100vh - var(--stroke-bar));
+  display: flex;
+  flex-direction: column;
+}
+.m-main {
+  flex-grow: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding-block: var(--space-7);
+  display: grid;
+  align-content: start;
+  gap: var(--space-7);
+}
+.m-intro {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 880px;
+}
+.m-stack {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.m-back { margin: 0; font-weight: 600; }
 
 /* Header */
 .m-header { border-bottom: var(--stroke-rule) solid var(--rule-strong); }
@@ -152,30 +188,12 @@ a:hover { color: var(--blue-hover); }
 
 /* Section: opens with a 2px rule, no box */
 .m-section {
-  flex: 1 1 400px;
   min-width: 0;
   border-top: var(--stroke-rule) solid var(--rule-strong);
   padding-top: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-/* Numbered steps separated by hairlines */
-.m-steps { margin: 0; padding: 0; list-style: none; }
-.m-steps li {
-  display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
-  padding: var(--space-3) 0;
-  border-bottom: var(--stroke-hair) solid var(--rule);
-}
-.m-steps__num {
-  min-width: 32px;
-  font-size: 28px;
-  line-height: 1;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Buttons: 44px, square, 2px ink edge; hover fills ink. One blue primary per view. */
@@ -206,4 +224,71 @@ a:hover { color: var(--blue-hover); }
   font-size: 14px;
   font-weight: 600;
 }
+.m-footer__text { margin: 0; font-weight: 400; color: var(--ink-2); }
 .m-footer__note { margin-left: auto; }
+
+/* Product grid: each card spans three shared rows (art, name, price), so names
+   and prices line up across a row whatever their length. */
+.m-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-5) var(--grid-gutter);
+}
+.m-grid > li,
+.m-grid .m-card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-2);
+}
+
+/* Card: the heading link covers the card; hover and focus are drawn on the card */
+.m-card { position: relative; }
+.m-card > svg,
+.m-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 22%;
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.m-card h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.m-card h3 a { color: var(--ink); text-decoration: none; }
+.m-card a.m-card__link::after { content: ""; position: absolute; inset: 0; }
+.m-card a.m-card__link:focus-visible { outline: none; }
+.m-card:has(a.m-card__link:focus-visible) { outline: 2px solid var(--blue); outline-offset: 4px; }
+.m-card:has(a.m-card__link:hover) > svg { background: var(--blue-soft); color: var(--blue); }
+.m-card:has(a.m-card__link:hover) h3 a { color: var(--blue); text-decoration: underline; }
+
+.m-price {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.m-price--large { font-size: 28px; font-weight: 700; }
+
+/* Two columns that stack when there is no room for both */
+.m-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-6) var(--grid-gutter);
+  align-items: start;
+}
+
+/* Spec list: hairline-separated rows */
+.m-specs { margin: 0; padding: 0; list-style: none; }
+.m-specs li {
+  padding: var(--space-2) 0;
+  border-bottom: var(--stroke-hair) solid var(--rule);
+}

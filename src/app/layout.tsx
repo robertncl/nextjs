@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 // Archivo is a variable font, so no weights are listed: 400–800 all load.
@@ -19,8 +21,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Your Next.js app is ready",
-  description: "A Next.js starter built with the Modernist design system",
+  title: { default: "Pet Store", template: "%s · Pet Store" },
+  description: "An example pet supplies store built with Next.js and the Modernist design system",
 };
 
 export default function RootLayout({
@@ -30,7 +32,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <div className="m-page">
+          <SiteHeader />
+          <main className="m-container m-main">{children}</main>
+          <SiteFooter />
+        </div>
+      </body>
     </html>
   );
 }
