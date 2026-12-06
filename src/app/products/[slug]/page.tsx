@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddToCart } from "@/components/add-to-cart";
 import { ProductArt } from "@/components/product-art";
 import { formatPrice, getCategoryLabel, getProduct, getProducts } from "@/lib/catalog";
 
@@ -36,6 +37,7 @@ export default async function ProductPage({ params }: Props) {
           <h1 className="m-heading-1">{product.name}</h1>
           <p className="m-price m-price--large">{formatPrice(product.price)}</p>
           <p className="m-lede">{product.summary}</p>
+          <AddToCart slug={product.slug} name={product.name} />
 
           <section className="m-section" aria-labelledby="details">
             <h2 id="details" className="m-label">

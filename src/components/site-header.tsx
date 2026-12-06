@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartLink } from "@/components/cart-link";
 import { NavLink } from "@/components/nav-link";
 
 export function SiteHeader() {
@@ -12,6 +13,9 @@ export function SiteHeader() {
           <NavLink href="/">Home</NavLink>
           <NavLink href="/shop">Shop</NavLink>
         </nav>
+        <div className="m-nav m-header__end">
+          <CartLink />
+        </div>
       </div>
     </header>
   );
