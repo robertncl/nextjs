@@ -3,6 +3,7 @@
 import type { PricedLine } from "@/lib/cart";
 import type { Customer } from "@/lib/checkout";
 import type { CardBrand } from "@/lib/payment";
+import type { ReturnLine, ReturnReasonId } from "@/lib/returns";
 import { estimateDelivery, type Address, type DeliveryEstimate, type DeliveryOptionId } from "@/lib/shipping";
 import { newTrackingNumber } from "@/lib/tracking";
 
@@ -17,6 +18,18 @@ export type Shipment = {
   estimate: DeliveryEstimate;
 };
 
+export type OrderReturn = {
+  id: string;
+  // Shown to the shopper to put on the parcel, like "R7K2Q9XW".
+  code: string;
+  createdAt: string;
+  items: ReturnLine[];
+  reason: ReturnReasonId;
+  notes: string;
+  // Null only for the moment between recording the return and the refund going through.
+  refund: { id: string; amount: number } | null;
+};
+
 export type Order = {
   id: string;
   createdAt: string;
@@ -27,6 +40,7 @@ export type Order = {
   total: number;
   payment: OrderPayment;
   shipment: Shipment;
+  returns: OrderReturn[];
 };
 
 // Oldest orders are dropped past this, so the map can't grow without bound.
@@ -74,6 +88,7 @@ export function createOrder({
       trackingNumber: newTrackingNumber(),
       estimate: estimateDelivery(delivery, now),
     },
+    returns: [],
   };
 
   store.set(order.id, order);
