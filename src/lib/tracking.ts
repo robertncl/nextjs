@@ -24,7 +24,10 @@ export function demoStepMs(): number {
   return (Number.isFinite(seconds) && seconds > 0 ? seconds : 60) * 1000;
 }
 
-export function trackShipment(createdAt: string, now = Date.now()): {
+export function trackShipment(
+  createdAt: string,
+  now = Date.now(),
+): {
   status: ShipmentStatus;
   steps: TrackedStep[];
   deliveredAt: string | null;

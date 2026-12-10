@@ -2,7 +2,12 @@
 
 import { useHydrated } from "@/lib/cart-store";
 
-const format = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const format = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 // A timestamp in the shopper's own time zone. The server doesn't know it, so
 // the server render (and the first client render, which must match it) shows
