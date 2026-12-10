@@ -30,8 +30,9 @@ type StoredMethod = PaymentMethod & { outcome: TestOutcome };
 const MAX_ENTRIES = 1000;
 
 // Kept on globalThis so dev-mode reloads of this module don't lose state.
-const state = ((globalThis as { __petStoreGateway?: { methods: Map<string, StoredMethod>; payments: Map<string, Payment> } })
-  .__petStoreGateway ??= { methods: new Map(), payments: new Map() });
+const state = ((
+  globalThis as { __petStoreGateway?: { methods: Map<string, StoredMethod>; payments: Map<string, Payment> } }
+).__petStoreGateway ??= { methods: new Map(), payments: new Map() });
 
 function remember<T>(map: Map<string, T>, id: string, value: T) {
   map.set(id, value);
