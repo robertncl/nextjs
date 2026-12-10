@@ -7,7 +7,14 @@ import { OrderSummary } from "@/components/order-summary";
 import { priceLines } from "@/lib/cart";
 import { clearCart, useCart, useHydrated } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/catalog";
-import { EMAIL_PATTERN, FIELD_ERRORS, FREE_SHIPPING_FROM, LIMITS, shippingFor } from "@/lib/checkout";
+import {
+  EMAIL_PATTERN,
+  FIELD_ERRORS,
+  LIMITS,
+  OPTIONAL_FIELDS,
+  ZIP_PATTERN,
+  type CheckoutField,
+} from "@/lib/checkout";
 import {
   BRAND_LABELS,
   CARD_ERRORS,
@@ -18,15 +25,31 @@ import {
   type CardField,
   type TestCard,
 } from "@/lib/payment";
+import {
+  DEFAULT_DELIVERY,
+  DELIVERY_OPTIONS,
+  deliveryPrice,
+  describeDays,
+  estimateDelivery,
+  formatEstimate,
+  FREE_SHIPPING_FROM,
+  getDeliveryOption,
+  isDeliveryOption,
+  US_STATES,
+  type DeliveryOptionId,
+} from "@/lib/shipping";
 import { uuid } from "@/lib/uuid";
 import { placeOrder, type CheckoutState, type FormField } from "./actions";
 
 const INITIAL: CheckoutState = { status: "idle" };
 
-const ALL_LIMITS: Record<FormField, number> = { ...LIMITS, ...CARD_LIMITS };
-const ALL_ERRORS: Record<FormField, string> = { ...FIELD_ERRORS, ...CARD_ERRORS };
+// Fields the shopper types into (or picks from a list); delivery is a radio group.
+type TextField = CheckoutField | CardField;
 
-function isFormField(name: string): name is FormField {
+const ALL_LIMITS: Record<TextField, number> = { ...LIMITS, ...CARD_LIMITS };
+const ALL_ERRORS: Record<TextField, string> = { ...FIELD_ERRORS, ...CARD_ERRORS };
+
+function isTextField(name: string): name is TextField {
   return name in ALL_LIMITS;
 }
 
@@ -34,16 +57,16 @@ function isCardField(name: string): name is CardField {
   return name in CARD_LIMITS;
 }
 
-type Field = HTMLInputElement | HTMLTextAreaElement;
+type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 // The message to show for a field the browser flags as :user-invalid (left
 // invalid after editing, or after a submit attempt), or undefined if it's fine.
 function messageFor(field: Field): string | undefined {
   if (!field.matches(":user-invalid")) return undefined;
-  return field.validity.customError ? field.validationMessage : ALL_ERRORS[field.name as FormField];
+  return field.validity.customError ? field.validationMessage : ALL_ERRORS[field.name as TextField];
 }
 
-function fieldNamed(form: HTMLFormElement, name: FormField): Field {
+function fieldNamed(form: HTMLFormElement, name: TextField): Field {
   return form.elements.namedItem(name) as Field;
 }
 
@@ -88,7 +111,8 @@ export function CheckoutForm() {
   const hydrated = useHydrated();
   const lines = useCart();
   const { items, subtotal } = priceLines(lines);
-  const shipping = shippingFor(subtotal);
+  const [delivery, setDelivery] = useState<DeliveryOptionId>(DEFAULT_DELIVERY);
+  const shipping = deliveryPrice(delivery, subtotal);
   const total = subtotal + shipping;
 
   // A dropped connection rejects the action. Without this the page would fall
@@ -143,9 +167,17 @@ export function CheckoutForm() {
   }
 
   function track(target: EventTarget, isEdit = false) {
-    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    if (
+      !(
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      )
+    ) {
+      return;
+    }
     const name = target.name;
-    if (!isFormField(name) || !target.form) return;
+    if (!isTextField(name) || !target.form) return;
     if (isEdit) setEdited((s) => (s.has(name) ? s : new Set(s).add(name)));
     if (isCardField(name)) checkCardFields(target.form);
 
@@ -177,18 +209,21 @@ export function CheckoutForm() {
     if (state.status === "error" && !edited.has(field)) return state.errors[field];
   }
 
-  function fieldProps(field: FormField, hint?: string) {
+  function controlProps(field: TextField, hint?: string) {
     const error = errorFor(field);
     const describedBy = [hint, error && `${field}-error`].filter(Boolean).join(" ");
     return {
       id: field,
       name: field,
       className: "m-input",
-      required: true,
-      maxLength: ALL_LIMITS[field],
+      required: !OPTIONAL_FIELDS.has(field as CheckoutField),
       "aria-invalid": error ? true : false,
       "aria-describedby": describedBy || undefined,
     };
+  }
+
+  function fieldProps(field: TextField, hint?: string) {
+    return { ...controlProps(field, hint), maxLength: ALL_LIMITS[field] };
   }
 
   // The message line is always rendered so showing an error on blur doesn't move
@@ -274,12 +309,100 @@ export function CheckoutForm() {
         </div>
 
         <div className="m-field">
-          <label className="m-label" htmlFor="address">
-            Shipping address
+          <label className="m-label" htmlFor="line1">
+            Street address
           </label>
-          <textarea {...fieldProps("address")} rows={4} autoComplete="shipping street-address" />
-          {fieldError("address")}
+          <input {...fieldProps("line1")} type="text" autoComplete="shipping address-line1" enterKeyHint="next" />
+          {fieldError("line1")}
         </div>
+
+        <div className="m-field">
+          <label className="m-label" htmlFor="line2">
+            Apartment, suite or unit (optional)
+          </label>
+          <input {...fieldProps("line2")} type="text" autoComplete="shipping address-line2" enterKeyHint="next" />
+          {fieldError("line2")}
+        </div>
+
+        <div className="m-field">
+          <label className="m-label" htmlFor="city">
+            City
+          </label>
+          <input {...fieldProps("city")} type="text" autoComplete="shipping address-level2" enterKeyHint="next" />
+          {fieldError("city")}
+        </div>
+
+        <div className="m-field-row">
+          <div className="m-field">
+            <label className="m-label" htmlFor="state">
+              State
+            </label>
+            <select {...controlProps("state")} className="m-input m-select" autoComplete="shipping address-level1">
+              <option value="">Choose…</option>
+              {US_STATES.map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {fieldError("state")}
+          </div>
+
+          <div className="m-field">
+            <label className="m-label" htmlFor="zip">
+              ZIP code
+            </label>
+            <input
+              {...fieldProps("zip")}
+              type="text"
+              inputMode="numeric"
+              pattern={ZIP_PATTERN}
+              autoComplete="shipping postal-code"
+              enterKeyHint="next"
+            />
+            {fieldError("zip")}
+          </div>
+        </div>
+
+        <p className="m-hint">We ship within the United States only.</p>
+
+        <fieldset className="m-fieldset m-form__heading">
+          <legend className="m-heading-2">Delivery</legend>
+          {state.status === "error" && state.errors.delivery && !edited.has("delivery") && (
+            <p className="m-error" id="delivery-error">
+              <ErrorIcon /> {state.errors.delivery}
+            </p>
+          )}
+          <div className="m-options">
+            {DELIVERY_OPTIONS.map((option) => {
+              const price = deliveryPrice(option.id, subtotal);
+              return (
+                <label key={option.id} className="m-option">
+                  <input
+                    type="radio"
+                    name="delivery"
+                    value={option.id}
+                    checked={delivery === option.id}
+                    onChange={(e) => {
+                      if (isDeliveryOption(e.target.value)) setDelivery(e.target.value);
+                      setEdited((s) => (s.has("delivery") ? s : new Set(s).add("delivery")));
+                    }}
+                  />
+                  <span className="m-option__text">
+                    <span className="m-option__title">{option.label}</span>
+                    <span className="m-option__detail">
+                      {describeDays(option)} · arrives {formatEstimate(estimateDelivery(option.id))}
+                    </span>
+                  </span>
+                  <span className="m-price">{price === 0 ? "Free" : formatPrice(price)}</span>
+                </label>
+              );
+            })}
+          </div>
+          {deliveryPrice("standard", subtotal) > 0 && (
+            <p className="m-hint">Standard delivery is free on orders of {formatPrice(FREE_SHIPPING_FROM)} or more.</p>
+          )}
+        </fieldset>
 
         <h2 className="m-heading-2 m-form__heading">Payment</h2>
 
@@ -390,11 +513,9 @@ export function CheckoutForm() {
           }))}
           subtotal={subtotal}
           shipping={shipping}
+          shippingLabel={getDeliveryOption(delivery).label}
           total={total}
         />
-        {shipping > 0 && (
-          <p className="m-label">Free shipping on orders of {formatPrice(FREE_SHIPPING_FROM)} or more.</p>
-        )}
         <p className="m-back">
           <Link href="/cart">Edit cart</Link>
         </p>
