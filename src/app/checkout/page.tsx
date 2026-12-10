@@ -8,7 +8,7 @@ export default function CheckoutPage() {
     <>
       <div className="m-intro">
         <p className="m-label">Checkout</p>
-        <h1 className="m-display">Where should it go?</h1>
+        <h1 className="m-display">Ship and pay</h1>
       </div>
       <CheckoutForm />
     </>
