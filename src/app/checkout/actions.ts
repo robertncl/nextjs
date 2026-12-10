@@ -3,10 +3,11 @@
 import { priceLines, sanitizeLines } from "@/lib/cart";
 import { validateDetails, type CheckoutField } from "@/lib/checkout";
 import { isIdempotencyKey, once } from "@/lib/idempotency";
-import { charge, createPaymentMethod } from "@/lib/payment-gateway";
+import { createPaymentMethod } from "@/lib/payment-gateway";
 import { validateCard, type CardField } from "@/lib/payment";
-import { createOrder } from "@/lib/orders";
+import { purchase } from "@/lib/purchase";
 import { deliveryPrice, isDeliveryOption } from "@/lib/shipping";
+import { saveProfile, type Profile } from "@/lib/wallet";
 
 export type FormField = CheckoutField | CardField | "delivery";
 
@@ -26,11 +27,29 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   if (!isIdempotencyKey(key)) {
     return { status: "error", message: "Something went wrong. Reload the page and try again.", errors: {} };
   }
-  return once(`checkout:${key}`, () => submit(formData), (result) => result.status === "ok");
+  const { state, profile } = await once(
+    `checkout:${key}`,
+    () => submit(formData),
+    (result) => result.state.status === "ok",
+  );
+  // Outside `once`, so a retry whose first response was lost still gets the cookie.
+  if (profile) await saveProfile(profile);
+  return state;
 }
 
-async function submit(formData: FormData): Promise<CheckoutState> {
-  const { customer, address, errors: detailErrors } = validateDetails({
+// The order, plus the details to save for one-click buying if the shopper asked.
+type Submitted = { state: CheckoutState; profile?: Profile };
+
+function fail(message: string, errors: Partial<Record<FormField, string>> = {}): Submitted {
+  return { state: { status: "error", message, errors } };
+}
+
+async function submit(formData: FormData): Promise<Submitted> {
+  const {
+    customer,
+    address,
+    errors: detailErrors,
+  } = validateDetails({
     name: formData.get("name"),
     email: formData.get("email"),
     line1: formData.get("line1"),
@@ -61,26 +80,20 @@ async function submit(formData: FormData): Promise<CheckoutState> {
   const { items, subtotal } = priceLines(lines);
 
   if (items.length === 0) {
-    return { status: "error", message: "Your cart is empty. Add something before checking out.", errors };
+    return fail("Your cart is empty. Add something before checking out.", errors);
   }
   if (!card || !isDeliveryOption(delivery) || Object.keys(errors).length > 0) {
-    return { status: "error", message: "Check the highlighted fields and try again.", errors };
+    return fail("Check the highlighted fields and try again.", errors);
   }
 
   const shipping = deliveryPrice(delivery, subtotal);
   const method = await createPaymentMethod(card);
-  const result = await charge(method.id, subtotal + shipping);
-  if (!result.ok) {
-    return { status: "error", message: result.message, errors: { cardNumber: result.message } };
-  }
+  const result = await purchase({ customer, address, delivery, items, shipping, method });
+  if (!result.ok) return fail(result.message, { cardNumber: result.message });
 
-  const order = createOrder({
-    customer,
-    address,
-    delivery,
-    lines: items,
-    shipping,
-    payment: { id: result.payment.id, brand: method.brand, last4: method.last4, amount: result.payment.amount },
-  });
-  return { status: "ok", orderId: order.id };
+  return {
+    state: { status: "ok", orderId: result.order.id },
+    profile:
+      formData.get("saveDetails") === "on" ? { customer, address, delivery, paymentMethodId: method.id } : undefined,
+  };
 }

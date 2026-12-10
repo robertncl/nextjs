@@ -7,14 +7,7 @@ import { OrderSummary } from "@/components/order-summary";
 import { priceLines } from "@/lib/cart";
 import { clearCart, useCart, useHydrated } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/catalog";
-import {
-  EMAIL_PATTERN,
-  FIELD_ERRORS,
-  LIMITS,
-  OPTIONAL_FIELDS,
-  ZIP_PATTERN,
-  type CheckoutField,
-} from "@/lib/checkout";
+import { EMAIL_PATTERN, FIELD_ERRORS, LIMITS, OPTIONAL_FIELDS, ZIP_PATTERN, type CheckoutField } from "@/lib/checkout";
 import {
   BRAND_LABELS,
   CARD_ERRORS,
@@ -167,13 +160,11 @@ export function CheckoutForm() {
   }
 
   function track(target: EventTarget, isEdit = false) {
-    if (
-      !(
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement
-      )
-    ) {
+    if (!(
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    )) {
       return;
     }
     const name = target.name;
@@ -408,8 +399,8 @@ export function CheckoutForm() {
 
         <div className="m-note m-test-cards">
           <p>
-            This is an example store: no real payment is taken and nothing ships. It only takes these test cards,
-            with any future expiry date.
+            This is an example store: no real payment is taken and nothing ships. It only takes these test cards, with
+            any future expiry date.
           </p>
           <ul>
             {TEST_CARDS.map((card) => (
@@ -492,6 +483,17 @@ export function CheckoutForm() {
 
         <input type="hidden" name="cart" value={JSON.stringify(lines)} />
         <input type="hidden" name="checkoutId" value={checkoutId} />
+
+        <label className="m-check">
+          <input type="checkbox" name="saveDetails" />
+          <span>
+            Save my details for one-click buying
+            <span className="m-hint">
+              Keeps your name, email, address, delivery choice and a reference to this card (never the card number) for
+              90 days, so you can buy from a product page in one click.
+            </span>
+          </span>
+        </label>
 
         <p className="m-back">
           <button className="m-btn m-btn--primary" type="submit" disabled={pending}>

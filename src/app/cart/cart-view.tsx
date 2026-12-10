@@ -1,18 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { OneClickBuy } from "@/components/one-click-buy";
 import { ProductArt } from "@/components/product-art";
 import { MAX_QUANTITY, priceLines } from "@/lib/cart";
-import { removeItem, setQuantity, useCart, useHydrated } from "@/lib/cart-store";
+import { clearCart, removeItem, setQuantity, useCart, useHydrated } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/catalog";
 
 const QUANTITIES = Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1);
 
 export function CartView() {
   const hydrated = useHydrated();
-  const { items, subtotal, count } = priceLines(useCart());
+  const lines = useCart();
+  const { items, subtotal, count } = priceLines(lines);
+  // Set after a one-click purchase, which empties the cart: say so rather than
+  // flash "Your cart is empty" while the order page loads.
+  const [bought, setBought] = useState(false);
 
   if (!hydrated) return <p className="m-lede">Loading your cart…</p>;
+
+  if (bought) {
+    return (
+      <p className="m-lede" role="status">
+        Order placed. Opening your order…
+      </p>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -82,6 +96,13 @@ export function CartView() {
             Checkout
           </Link>
         </p>
+        <OneClickBuy
+          lines={lines}
+          onBought={() => {
+            setBought(true);
+            clearCart();
+          }}
+        />
         <p className="m-back">
           <Link href="/shop">Continue shopping</Link>
         </p>
