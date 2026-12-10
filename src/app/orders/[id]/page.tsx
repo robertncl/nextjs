@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderSummary } from "@/components/order-summary";
+import { formatPrice } from "@/lib/catalog";
 import { getOrder } from "@/lib/orders";
+import { describeCard } from "@/lib/payment";
 
 // Order pages hold a customer's name and address: keep them out of search engines.
 export const metadata: Metadata = { title: "Order confirmed", robots: { index: false } };
@@ -38,6 +40,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {order.customer.name}
             {"\n"}
             {order.customer.address}
+          </p>
+          <h2 className="m-heading-2 m-section__heading">Payment</h2>
+          <p className="m-lede">
+            {formatPrice(order.payment.amount)} paid with {describeCard(order.payment)}
           </p>
           <p className="m-back">
             <Link className="m-btn" href="/shop">

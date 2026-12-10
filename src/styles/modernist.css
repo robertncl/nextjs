@@ -493,3 +493,33 @@ textarea.m-input { padding-block: var(--space-2); resize: vertical; }
 .m-btn:disabled { opacity: 0.6; cursor: progress; }
 
 .m-address { margin: 0; white-space: pre-line; }
+
+/* A second heading inside a form or section starts a new group */
+.m-form__heading,
+.m-section__heading { margin-top: var(--space-4); }
+
+/* Two short fields side by side (expiry and security code); they stack when narrow */
+.m-field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-4) var(--space-3);
+  align-items: start;
+}
+
+/* Format hint, placed above its field so the keyboard or autofill can't cover it */
+.m-hint { font-size: 14px; color: var(--ink-2); }
+
+/* Test card list in the payment note */
+.m-test-cards { display: grid; gap: var(--space-2); }
+.m-test-cards p { margin: 0; }
+.m-test-cards ul { margin: 0; padding: 0; list-style: none; display: grid; }
+.m-test-cards li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  border-bottom: var(--stroke-hair) solid var(--rule);
+}
+.m-test-cards li:last-child { border-bottom: 0; }
+.m-test-cards li > span { flex: 1; }
+.m-test-cards .m-code { background: var(--paper); }

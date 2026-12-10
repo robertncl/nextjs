@@ -7,17 +7,61 @@ import { OrderSummary } from "@/components/order-summary";
 import { priceLines } from "@/lib/cart";
 import { clearCart, useCart, useHydrated } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/catalog";
+import { EMAIL_PATTERN, FIELD_ERRORS, FREE_SHIPPING_FROM, LIMITS, shippingFor } from "@/lib/checkout";
 import {
-  EMAIL_PATTERN,
-  FIELD_ERRORS,
-  FREE_SHIPPING_FROM,
-  LIMITS,
-  shippingFor,
-  type CheckoutField,
-} from "@/lib/checkout";
-import { placeOrder, type CheckoutState } from "./actions";
+  BRAND_LABELS,
+  CARD_ERRORS,
+  CARD_LIMITS,
+  cardFieldError,
+  formatCardNumber,
+  TEST_CARDS,
+  type CardField,
+  type TestCard,
+} from "@/lib/payment";
+import { uuid } from "@/lib/uuid";
+import { placeOrder, type CheckoutState, type FormField } from "./actions";
 
 const INITIAL: CheckoutState = { status: "idle" };
+
+const ALL_LIMITS: Record<FormField, number> = { ...LIMITS, ...CARD_LIMITS };
+const ALL_ERRORS: Record<FormField, string> = { ...FIELD_ERRORS, ...CARD_ERRORS };
+
+function isFormField(name: string): name is FormField {
+  return name in ALL_LIMITS;
+}
+
+function isCardField(name: string): name is CardField {
+  return name in CARD_LIMITS;
+}
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+// The message to show for a field the browser flags as :user-invalid (left
+// invalid after editing, or after a submit attempt), or undefined if it's fine.
+function messageFor(field: Field): string | undefined {
+  if (!field.matches(":user-invalid")) return undefined;
+  return field.validity.customError ? field.validationMessage : ALL_ERRORS[field.name as FormField];
+}
+
+function fieldNamed(form: HTMLFormElement, name: FormField): Field {
+  return form.elements.namedItem(name) as Field;
+}
+
+// Card checks the browser can't do with attributes alone (test cards only, not
+// expired, security code length for the brand) become custom validity, so they
+// show up through :user-invalid and block submission like any other rule.
+function checkCardFields(form: HTMLFormElement) {
+  const cardNumber = fieldNamed(form, "cardNumber").value;
+  for (const name of Object.keys(CARD_LIMITS) as CardField[]) {
+    const field = fieldNamed(form, name);
+    field.setCustomValidity(field.value ? (cardFieldError(name, field.value, cardNumber) ?? "") : "");
+  }
+}
+
+// Any month and year at least a year away works for a test card.
+function testExpiry(): string {
+  return `12/${String((new Date().getFullYear() + 3) % 100).padStart(2, "0")}`;
+}
 
 function ErrorIcon() {
   return (
@@ -47,12 +91,33 @@ export function CheckoutForm() {
   const shipping = shippingFor(subtotal);
   const total = subtotal + shipping;
 
-  const [state, formAction, pending] = useActionState(placeOrder, INITIAL);
+  // A dropped connection rejects the action. Without this the page would fall
+  // over and the shopper couldn't tell whether they had paid. Trying again is
+  // safe: it reuses checkoutId, so the server returns the order if it was placed.
+  const [state, formAction, pending] = useActionState(
+    async (prev: CheckoutState, formData: FormData): Promise<CheckoutState> => {
+      try {
+        return await placeOrder(prev, formData);
+      } catch {
+        return {
+          status: "error",
+          message: "We couldn't reach the store. Check your connection and try again; you won't be charged twice.",
+          errors: {},
+        };
+      }
+    },
+    INITIAL,
+  );
   const alertRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  // Fields the browser currently flags as :user-invalid (left invalid after editing,
-  // or after a submit attempt), and fields edited since the last server response.
-  const [clientInvalid, setClientInvalid] = useState<Partial<Record<CheckoutField, boolean>>>({});
+  // One key per checkout attempt: the server places at most one order for it,
+  // however many times the form is submitted.
+  const [checkoutId] = useState(uuid);
+
+  // Messages for fields the browser currently flags as invalid, and fields
+  // edited since the last server response.
+  const [clientErrors, setClientErrors] = useState<Partial<Record<FormField, string>>>({});
   const [edited, setEdited] = useState<Set<string>>(new Set());
   const [seenState, setSeenState] = useState(state);
   if (state !== seenState) {
@@ -79,33 +144,56 @@ export function CheckoutForm() {
 
   function track(target: EventTarget, isEdit = false) {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-    const name = target.name as CheckoutField;
-    if (!(name in LIMITS)) return;
+    const name = target.name;
+    if (!isFormField(name) || !target.form) return;
     if (isEdit) setEdited((s) => (s.has(name) ? s : new Set(s).add(name)));
-    setClientInvalid((s) => ({ ...s, [name]: target.matches(":user-invalid") }));
+    if (isCardField(name)) checkCardFields(target.form);
+
+    const next: Partial<Record<FormField, string>> = { [name]: messageFor(target) };
+    // The security code's length depends on the card brand.
+    if (name === "cardNumber") next.cardCvc = messageFor(fieldNamed(target.form, "cardCvc"));
+    setClientErrors((s) => ({ ...s, ...next }));
   }
 
-  function errorFor(field: CheckoutField): string | undefined {
-    if (clientInvalid[field]) return FIELD_ERRORS[field];
+  function fillTestCard(card: TestCard) {
+    const form = formRef.current;
+    if (!form) return;
+    const values: Partial<Record<CardField, string>> = {
+      cardNumber: formatCardNumber(card.number, card.brand),
+      cardExp: testExpiry(),
+      cardCvc: card.brand === "amex" ? "1234" : "123",
+    };
+    const cardName = fieldNamed(form, "cardName");
+    if (!cardName.value) values.cardName = fieldNamed(form, "name").value;
+    for (const [name, value] of Object.entries(values) as [CardField, string][]) {
+      const field = fieldNamed(form, name);
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+
+  function errorFor(field: FormField): string | undefined {
+    if (clientErrors[field]) return clientErrors[field];
     if (state.status === "error" && !edited.has(field)) return state.errors[field];
   }
 
-  function fieldProps(field: CheckoutField) {
+  function fieldProps(field: FormField, hint?: string) {
     const error = errorFor(field);
+    const describedBy = [hint, error && `${field}-error`].filter(Boolean).join(" ");
     return {
       id: field,
       name: field,
       className: "m-input",
       required: true,
-      maxLength: LIMITS[field],
+      maxLength: ALL_LIMITS[field],
       "aria-invalid": error ? true : false,
-      "aria-describedby": error ? `${field}-error` : undefined,
+      "aria-describedby": describedBy || undefined,
     };
   }
 
   // The message line is always rendered so showing an error on blur doesn't move
   // the fields below it: a shift between mousedown and mouseup would lose the click.
-  function fieldError(field: CheckoutField) {
+  function fieldError(field: FormField) {
     const error = errorFor(field);
     return (
       <p className="m-error" id={`${field}-error`}>
@@ -123,7 +211,7 @@ export function CheckoutForm() {
   if (state.status === "ok") {
     return (
       <p className="m-lede" role="status">
-        Order placed. Opening your confirmation…
+        Payment accepted. Opening your order…
       </p>
     );
   }
@@ -144,9 +232,10 @@ export function CheckoutForm() {
   return (
     <div className="m-split m-split--aside">
       <form
+        ref={formRef}
         className="m-form"
         onSubmit={onSubmit}
-        aria-labelledby="shipping"
+        aria-label="Checkout"
         onBlur={(e) => track(e.target)}
         onInput={(e) => track(e.target, true)}
         onInvalidCapture={(e) => track(e.target)}
@@ -157,9 +246,7 @@ export function CheckoutForm() {
           </div>
         )}
 
-        <h2 id="shipping" className="m-heading-2">
-          Shipping details
-        </h2>
+        <h2 className="m-heading-2">Shipping details</h2>
 
         <div className="m-field">
           <label className="m-label" htmlFor="name">
@@ -194,13 +281,98 @@ export function CheckoutForm() {
           {fieldError("address")}
         </div>
 
-        <input type="hidden" name="cart" value={JSON.stringify(lines)} />
+        <h2 className="m-heading-2 m-form__heading">Payment</h2>
 
-        <p className="m-note">This is an example store. No payment is taken and nothing ships.</p>
+        <div className="m-note m-test-cards">
+          <p>
+            This is an example store: no real payment is taken and nothing ships. It only takes these test cards,
+            with any future expiry date.
+          </p>
+          <ul>
+            {TEST_CARDS.map((card) => (
+              <li key={card.number}>
+                <code className="m-code">{formatCardNumber(card.number, card.brand)}</code>
+                <span>
+                  {BRAND_LABELS[card.brand]} · {card.result}
+                </span>
+                <button className="m-btn m-btn--quiet" type="button" onClick={() => fillTestCard(card)}>
+                  Use
+                  <span className="m-visually-hidden">
+                    {" "}
+                    {BRAND_LABELS[card.brand]} test card, {card.result.toLowerCase()}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="m-field">
+          <label className="m-label" htmlFor="cardNumber">
+            Card number
+          </label>
+          <input
+            {...fieldProps("cardNumber")}
+            type="text"
+            inputMode="numeric"
+            autoComplete="cc-number"
+            spellCheck={false}
+            enterKeyHint="next"
+          />
+          {fieldError("cardNumber")}
+        </div>
+
+        <div className="m-field">
+          <label className="m-label" htmlFor="cardName">
+            Name on card
+          </label>
+          <input {...fieldProps("cardName")} type="text" autoComplete="cc-name" enterKeyHint="next" />
+          {fieldError("cardName")}
+        </div>
+
+        <div className="m-field-row">
+          <div className="m-field">
+            <label className="m-label" htmlFor="cardExp">
+              Expiry date
+            </label>
+            <span className="m-hint" id="cardExp-hint">
+              MM/YY
+            </span>
+            <input
+              {...fieldProps("cardExp", "cardExp-hint")}
+              type="text"
+              autoComplete="cc-exp"
+              spellCheck={false}
+              enterKeyHint="next"
+            />
+            {fieldError("cardExp")}
+          </div>
+
+          <div className="m-field">
+            <label className="m-label" htmlFor="cardCvc">
+              Security code
+            </label>
+            <span className="m-hint" id="cardCvc-hint">
+              3 digits, or 4 for Amex
+            </span>
+            <input
+              {...fieldProps("cardCvc", "cardCvc-hint")}
+              type="text"
+              inputMode="numeric"
+              autoComplete="cc-csc"
+              spellCheck={false}
+              enterKeyHint="done"
+            />
+            {fieldError("cardCvc")}
+          </div>
+        </div>
+
+        <input type="hidden" name="cart" value={JSON.stringify(lines)} />
+        <input type="hidden" name="checkoutId" value={checkoutId} />
 
         <p className="m-back">
           <button className="m-btn m-btn--primary" type="submit" disabled={pending}>
-            {pending ? "Placing order…" : `Place order · ${formatPrice(total)}`}
+            {pending ? "Processing payment…" : `Pay ${formatPrice(total)}`}
           </button>
         </p>
       </form>
