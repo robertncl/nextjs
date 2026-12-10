@@ -7,6 +7,7 @@ import { OrderSummary } from "@/components/order-summary";
 import { formatPrice } from "@/lib/catalog";
 import { getOrder } from "@/lib/orders";
 import { describeCard } from "@/lib/payment";
+import { reasonLabel, RETURN_WINDOW_DAYS, returnEligibility } from "@/lib/returns";
 import { addressLines, describeDays, formatEstimate, getDeliveryOption } from "@/lib/shipping";
 import { demoStepMs, describeDemoStep, trackShipment } from "@/lib/tracking";
 
@@ -19,8 +20,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   const { shipment } = order;
   const option = getDeliveryOption(shipment.option);
-  const { status, steps } = trackShipment(order.createdAt);
+  const { status, steps, deliveredAt } = trackShipment(order.createdAt);
   const delivered = status === "delivered";
+  const eligibility = returnEligibility(order, deliveredAt);
+  const refunded = order.returns.reduce((sum, r) => sum + (r.refund?.amount ?? 0), 0);
 
   return (
     <>
@@ -97,7 +100,63 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </h2>
             <p className="m-lede">
               {formatPrice(order.payment.amount)} paid with {describeCard(order.payment)}
+              {refunded > 0 && <>, {formatPrice(refunded)} refunded</>}
             </p>
+          </section>
+
+          <section className="m-section" aria-labelledby="returns-heading" id="returns">
+            <h2 id="returns-heading" className="m-heading-2">
+              Returns
+            </h2>
+            {eligibility.ok ? (
+              <>
+                <p className="m-lede">
+                  Free returns until <LocalTime iso={eligibility.deadline} dateOnly />, {RETURN_WINDOW_DAYS} days
+                  after delivery.
+                </p>
+                <p className="m-back">
+                  <Link className="m-btn" href={`/orders/${order.id}/return`}>
+                    Return items
+                  </Link>
+                </p>
+              </>
+            ) : (
+              <p className="m-lede">
+                {eligibility.reason === "not-delivered" &&
+                  `Once your order is delivered you'll have ${RETURN_WINDOW_DAYS} days to return items for free.`}
+                {eligibility.reason === "all-returned" && "Everything in this order has been returned."}
+                {eligibility.reason === "window-closed" && (
+                  <>
+                    The return window closed on <LocalTime iso={eligibility.deadline!} dateOnly />.
+                  </>
+                )}
+              </p>
+            )}
+            {order.returns.length > 0 && (
+              <ul className="m-returns">
+                {order.returns.map((r) => (
+                  <li key={r.id}>
+                    <p className="m-summary-line">
+                      <span>
+                        Return code <code className="m-code">{r.code}</code>
+                      </span>
+                      <span className="m-label">
+                        <LocalTime iso={r.createdAt} />
+                      </span>
+                    </p>
+                    <p>
+                      {r.items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}. {reasonLabel(r.reason)}.
+                    </p>
+                    <p className="m-lede">
+                      {r.refund
+                        ? `${formatPrice(r.refund.amount)} refunded to your ${describeCard(order.payment)}.`
+                        : "Refund in progress."}{" "}
+                      Show the return code when you drop the parcel off.
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <p className="m-back">

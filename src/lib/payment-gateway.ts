@@ -17,8 +17,15 @@ export type Payment = {
   id: string;
   paymentMethodId: string;
   amount: number;
+  // Total refunded so far; refunds can never add up to more than `amount`.
+  refunded: number;
   createdAt: string;
 };
+
+export type Refund = { id: string; paymentId: string; amount: number; createdAt: string };
+
+export type RefundResult =
+  { ok: true; refund: Refund } | { ok: false; code: "unknown_payment" | "invalid_amount"; message: string };
 
 export type ChargeResult =
   | { ok: true; payment: Payment }
@@ -85,8 +92,27 @@ export async function charge(paymentMethodId: string, amount: number): Promise<C
     id: newId("pay"),
     paymentMethodId,
     amount,
+    refunded: 0,
     createdAt: new Date().toISOString(),
   };
   remember(state.payments, payment.id, payment);
   return { ok: true, payment };
+}
+
+// Refunds part or all of a payment to the card it was charged to.
+export async function refund(paymentId: string, amount: number): Promise<RefundResult> {
+  const payment = state.payments.get(paymentId);
+  if (!payment) {
+    return {
+      ok: false,
+      code: "unknown_payment",
+      message: "That payment is no longer on file, so it can't be refunded.",
+    };
+  }
+  if (!Number.isInteger(amount) || amount <= 0 || payment.refunded + amount > payment.amount) {
+    return { ok: false, code: "invalid_amount", message: "That refund is more than what's left of the payment." };
+  }
+
+  payment.refunded += amount;
+  return { ok: true, refund: { id: newId("re"), paymentId, amount, createdAt: new Date().toISOString() } };
 }

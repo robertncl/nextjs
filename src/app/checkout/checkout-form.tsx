@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { ErrorIcon } from "@/components/error-icon";
 import { OrderSummary } from "@/components/order-summary";
 import { priceLines } from "@/lib/cart";
 import { clearCart, useCart, useHydrated } from "@/lib/cart-store";
@@ -77,26 +78,6 @@ function checkCardFields(form: HTMLFormElement) {
 // Any month and year at least a year away works for a test card.
 function testExpiry(): string {
   return `12/${String((new Date().getFullYear() + 3) % 100).padStart(2, "0")}`;
-}
-
-function ErrorIcon() {
-  return (
-    <svg
-      role="img"
-      aria-label="Error"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="square"
-    >
-      <rect x="3" y="3" width="18" height="18" />
-      <path d="M12 7v6" />
-      <path d="M12 17v.01" />
-    </svg>
-  );
 }
 
 export function CheckoutForm() {
