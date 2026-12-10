@@ -495,8 +495,7 @@ textarea.m-input { padding-block: var(--space-2); resize: vertical; }
 .m-address { margin: 0; white-space: pre-line; }
 
 /* A second heading inside a form or section starts a new group */
-.m-form__heading,
-.m-section__heading { margin-top: var(--space-4); }
+.m-form__heading { margin-top: var(--space-4); }
 
 /* Two short fields side by side (expiry and security code); they stack when narrow */
 .m-field-row {
@@ -523,3 +522,69 @@ textarea.m-input { padding-block: var(--space-2); resize: vertical; }
 .m-test-cards li:last-child { border-bottom: 0; }
 .m-test-cards li > span { flex: 1; }
 .m-test-cards .m-code { background: var(--paper); }
+
+/* Sections stacked in one column of a split */
+.m-stack--sections { gap: var(--space-6); }
+
+/* A group of form controls under a heading-sized legend */
+.m-fieldset { margin-inline: 0; padding: 0; border: 0; display: grid; gap: var(--space-3); min-width: 0; }
+.m-fieldset > legend { padding: 0; margin-bottom: var(--space-3); }
+
+/* Radio options as full-width rows: the whole row is the label, so it's all clickable */
+.m-options { display: grid; border-top: var(--stroke-rule) solid var(--rule-strong); }
+.m-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-bottom: var(--stroke-hair) solid var(--rule);
+  cursor: pointer;
+}
+.m-option input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+.m-option__text { display: grid; gap: var(--space-1); }
+.m-option__title { font-weight: 700; }
+.m-option__detail { font-size: 14px; color: var(--ink-2); }
+.m-option:hover { background: var(--paper-2); }
+.m-option:has(input:checked) { box-shadow: inset var(--stroke-alert) 0 0 var(--blue); }
+
+/* Shipment progress: a vertical rule with a square per step. Reached steps are
+   filled; the current one is blue. */
+.m-timeline { margin: 0; padding: 0; list-style: none; display: grid; }
+.m-timeline__step {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: 0 0 var(--space-4) var(--space-5);
+  color: var(--ink-3);
+}
+.m-timeline__step::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: var(--stroke-rule) solid var(--rule);
+  background: var(--paper);
+}
+.m-timeline__step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 20px;
+  bottom: 0;
+  width: var(--stroke-rule);
+  background: var(--rule);
+}
+.m-timeline__step[data-reached] { color: var(--ink); }
+.m-timeline__step[data-reached]::before { border-color: var(--ink); background: var(--ink); }
+.m-timeline__step[data-reached]:has(+ [data-reached])::after { background: var(--ink); }
+.m-timeline__step[aria-current="step"]::before { border-color: var(--blue); background: var(--blue); }
+.m-timeline__label { font-weight: 700; }

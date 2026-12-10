@@ -6,11 +6,13 @@ export function OrderSummary({
   items,
   subtotal,
   shipping,
+  shippingLabel,
   total,
 }: {
   items: Line[];
   subtotal: number;
   shipping: number;
+  shippingLabel?: string;
   total: number;
 }) {
   return (
@@ -31,7 +33,7 @@ export function OrderSummary({
           <dd>{formatPrice(subtotal)}</dd>
         </div>
         <div>
-          <dt>Shipping</dt>
+          <dt>Shipping{shippingLabel && ` (${shippingLabel})`}</dt>
           <dd>{shipping === 0 ? "Free" : formatPrice(shipping)}</dd>
         </div>
         <div className="m-totals__grand">

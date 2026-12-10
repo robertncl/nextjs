@@ -3,10 +3,19 @@
 import type { PricedLine } from "@/lib/cart";
 import type { Customer } from "@/lib/checkout";
 import type { CardBrand } from "@/lib/payment";
+import { estimateDelivery, type Address, type DeliveryEstimate, type DeliveryOptionId } from "@/lib/shipping";
+import { newTrackingNumber } from "@/lib/tracking";
 
 // What the order keeps about how it was paid: enough to show the shopper and
 // to refund, never the card number.
 export type OrderPayment = { id: string; brand: CardBrand; last4: string; amount: number };
+
+export type Shipment = {
+  option: DeliveryOptionId;
+  address: Address;
+  trackingNumber: string;
+  estimate: DeliveryEstimate;
+};
 
 export type Order = {
   id: string;
@@ -17,6 +26,7 @@ export type Order = {
   shipping: number;
   total: number;
   payment: OrderPayment;
+  shipment: Shipment;
 };
 
 // Oldest orders are dropped past this, so the map can't grow without bound.
@@ -25,12 +35,21 @@ const MAX_ORDERS = 500;
 // Kept on globalThis so dev-mode reloads of this module don't lose orders.
 const store = ((globalThis as { __petStoreOrders?: Map<string, Order> }).__petStoreOrders ??= new Map());
 
-export function createOrder(
-  customer: Customer,
-  lines: PricedLine[],
-  shipping: number,
-  payment: OrderPayment,
-): Order {
+export function createOrder({
+  customer,
+  address,
+  delivery,
+  lines,
+  shipping,
+  payment,
+}: {
+  customer: Customer;
+  address: Address;
+  delivery: DeliveryOptionId;
+  lines: PricedLine[];
+  shipping: number;
+  payment: OrderPayment;
+}): Order {
   const items = lines.map(({ product, quantity, lineTotal }) => ({
     slug: product.slug,
     name: product.name,
@@ -39,15 +58,22 @@ export function createOrder(
     lineTotal,
   }));
   const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0);
+  const now = new Date();
   const order: Order = {
     id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
+    createdAt: now.toISOString(),
     customer,
     items,
     subtotal,
     shipping,
     total: subtotal + shipping,
     payment,
+    shipment: {
+      option: delivery,
+      address,
+      trackingNumber: newTrackingNumber(),
+      estimate: estimateDelivery(delivery, now),
+    },
   };
 
   store.set(order.id, order);
