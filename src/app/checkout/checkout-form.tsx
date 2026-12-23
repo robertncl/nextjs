@@ -33,6 +33,7 @@ import {
   type DeliveryOptionId,
 } from "@/lib/shipping";
 import { uuid } from "@/lib/uuid";
+import { markWalletSaved } from "@/lib/wallet-store";
 import { placeOrder, type CheckoutState, type FormField } from "./actions";
 
 const INITIAL: CheckoutState = { status: "idle" };
@@ -95,7 +96,9 @@ export function CheckoutForm() {
   const [state, formAction, pending] = useActionState(
     async (prev: CheckoutState, formData: FormData): Promise<CheckoutState> => {
       try {
-        return await placeOrder(prev, formData);
+        const next = await placeOrder(prev, formData);
+        if (next.status === "ok" && formData.get("saveDetails") === "on") markWalletSaved();
+        return next;
       } catch {
         return {
           status: "error",
