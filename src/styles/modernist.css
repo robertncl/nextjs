@@ -121,6 +121,8 @@ a:hover { color: var(--blue-hover); }
 /* Page frame: header, main, footer; footer stays at the bottom on short pages */
 .m-page {
   min-height: calc(100vh - var(--stroke-bar));
+  /* On phones 100vh ignores the browser's toolbars and makes short pages scroll */
+  min-height: calc(100svh - var(--stroke-bar));
   display: flex;
   flex-direction: column;
 }
@@ -239,6 +241,10 @@ a:hover { color: var(--blue-hover); }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-5) var(--grid-gutter);
+}
+/* Two across on phones: one full-width square per product makes the shop endless */
+@media (max-width: 40rem) {
+  .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
 }
 .m-grid > li,
 .m-grid .m-card {
