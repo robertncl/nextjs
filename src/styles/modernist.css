@@ -602,6 +602,10 @@ textarea.m-input { padding-block: var(--space-2); resize: vertical; }
 .m-timeline__step[aria-current="step"]::before { border-color: var(--blue); background: var(--blue); }
 .m-timeline__label { font-weight: 700; }
 
+/* Times are blank until the browser fills them in (see LocalTime): a zero-width
+   space holds the line open so nothing below moves when they appear. */
+time:empty::before { content: "\200b"; }
+
 .m-stack--tight { gap: var(--space-3); }
 
 /* Windows high contrast and similar replace backgrounds and drop shadows, which
