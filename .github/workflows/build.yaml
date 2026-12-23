@@ -30,12 +30,15 @@ jobs:
       - name: Build Next.js project
         run: npm run build
 
-      - name: zip output 
-        run: zip -r build.zip .next
+      # The build cache isn't needed to run the app and is most of the size. Don't
+      # deploy this artifact: it is public, and .next includes the build's keys.
+      - name: Zip output
+        run: zip -qr build.zip .next -x '.next/cache/*'
 
       - name: Upload build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextjs-build-${{ matrix.node-version }}
           path: build.zip
+          retention-days: 7
 
