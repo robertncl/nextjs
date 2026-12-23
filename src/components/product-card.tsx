@@ -7,7 +7,7 @@ import { formatPrice, type Product } from "@/lib/catalog";
 export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="m-card">
-      <ProductArt category={product.category} />
+      <ProductArt category={product.category} slug={product.slug} />
       <h3>
         <Link className="m-card__link" href={`/products/${product.slug}`}>
           {product.name}

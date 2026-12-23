@@ -46,7 +46,7 @@ export function CartView() {
       <ul className="m-cart" aria-label="Items in your cart">
         {items.map(({ product, quantity, lineTotal }) => (
           <li key={product.slug} className="m-cart__line">
-            <ProductArt category={product.category} />
+            <ProductArt category={product.category} slug={product.slug} />
             <div className="m-cart__info">
               <h2 className="m-cart__name">
                 <Link href={`/products/${product.slug}`}>{product.name}</Link>
