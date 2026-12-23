@@ -26,11 +26,44 @@ export type WalletSummary = {
   card: string;
 };
 
-const COOKIE = "pet-store-wallet";
-const MAX_AGE_DAYS = 90;
+const isProduction = process.env.NODE_ENV === "production";
+
+// The __Host- prefix makes browsers refuse this cookie unless it is Secure, for
+// the whole site and set by this exact host, so a sibling subdomain can't plant
+// one. It needs Secure, so it is only used where that is on.
+const COOKIE = isProduction ? "__Host-pet-store-wallet" : "pet-store-wallet";
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  // A lax cookie isn't sent with cross-site POSTs, a second guard (after the
+  // Server Action origin check) against another site buying in your name.
+  sameSite: "lax",
+  // Browsers accept Secure cookies over http://localhost, but not over plain
+  // HTTP on other hosts, so this is off in development.
+  secure: isProduction,
+  path: "/",
+} as const;
+
+const MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 const MAX_PROFILES = 500;
 
-const profiles = ((globalThis as { __petStoreWallets?: Map<string, Profile> }).__petStoreWallets ??= new Map());
+// The server enforces the expiry too: a cookie's Max-Age only asks the browser
+// to forget it, and a copied token would otherwise work for as long as the
+// profile is in memory.
+type StoredProfile = { profile: Profile; expiresAt: number };
+
+const profiles = ((globalThis as { __petStoreWalletProfiles?: Map<string, StoredProfile> }).__petStoreWalletProfiles ??=
+  new Map());
+
+function lookUp(token: string): Profile | undefined {
+  const stored = profiles.get(token);
+  if (!stored) return undefined;
+  if (Date.now() >= stored.expiresAt) {
+    profiles.delete(token);
+    return undefined;
+  }
+  return stored.profile;
+}
 
 function newToken(): string {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
@@ -42,12 +75,12 @@ async function cookieToken(): Promise<string | undefined> {
 
 export async function getProfile(): Promise<Profile | undefined> {
   const token = await cookieToken();
-  return token ? profiles.get(token) : undefined;
+  return token ? lookUp(token) : undefined;
 }
 
 export async function hasStaleCookie(): Promise<boolean> {
   const token = await cookieToken();
-  return token !== undefined && !profiles.has(token);
+  return token !== undefined && !lookUp(token);
 }
 
 // Only from a Server Action or Route Handler: it sets a cookie.
@@ -57,20 +90,10 @@ export async function saveProfile(profile: Profile) {
   if (old) profiles.delete(old);
 
   const token = newToken();
-  profiles.set(token, profile);
+  profiles.set(token, { profile, expiresAt: Date.now() + MAX_AGE_SECONDS * 1000 });
   if (profiles.size > MAX_PROFILES) profiles.delete(profiles.keys().next().value!);
 
-  store.set(COOKIE, token, {
-    httpOnly: true,
-    // A lax cookie isn't sent with cross-site POSTs, a second guard (after the
-    // Server Action origin check) against another site buying in your name.
-    sameSite: "lax",
-    // Browsers accept Secure cookies over http://localhost, but not over plain
-    // HTTP on other hosts, so this is off in development.
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: MAX_AGE_DAYS * 24 * 60 * 60,
-  });
+  store.set(COOKIE, token, { ...COOKIE_OPTIONS, maxAge: MAX_AGE_SECONDS });
 }
 
 // Only from a Server Action or Route Handler: it deletes a cookie.
@@ -78,7 +101,9 @@ export async function forgetProfile() {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (token) profiles.delete(token);
-  store.delete(COOKIE);
+  // Not store.delete(): that leaves out Secure, and browsers ignore any change to
+  // a __Host- cookie without it.
+  store.set(COOKIE, "", { ...COOKIE_OPTIONS, maxAge: 0 });
 }
 
 export async function summarize(profile: Profile): Promise<WalletSummary | null> {
