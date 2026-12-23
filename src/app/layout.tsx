@@ -33,9 +33,14 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
       <body>
+        <a className="m-btn m-skip m-visually-hidden" href="#content">
+          Skip to content
+        </a>
         <div className="m-page">
           <SiteHeader />
-          <main className="m-container m-main">{children}</main>
+          <main className="m-container m-main" id="content" tabIndex={-1}>
+            {children}
+          </main>
           <SiteFooter />
         </div>
       </body>
