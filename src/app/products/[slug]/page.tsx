@@ -30,7 +30,7 @@ export default async function ProductPage({ params }: Props) {
       </p>
 
       <div className="m-split">
-        <ProductArt category={product.category} className="m-art" />
+        <ProductArt category={product.category} slug={product.slug} className="m-art" />
 
         <div className="m-stack">
           <p className="m-label">{getCategoryLabel(product.category)}</p>
