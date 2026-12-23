@@ -222,6 +222,9 @@ a:hover { color: var(--blue-hover); }
 .m-btn--quiet:hover { border-color: var(--ink); }
 .m-btn--primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); color: var(--on-blue); }
 
+/* Buttons side by side */
+.m-actions { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
 /* Footer */
 .m-footer { border-top: var(--stroke-rule) solid var(--rule-strong); }
 .m-footer__inner {
