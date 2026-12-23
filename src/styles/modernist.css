@@ -63,6 +63,10 @@ a:hover { color: var(--blue-hover); }
   border-radius: 2px;
 }
 
+/* Skip link: the first Tab stop, visible only while it has focus */
+.m-skip { position: absolute; top: var(--space-3); left: var(--space-3); z-index: 1; }
+.m-main:focus { outline: none; }
+
 /* Page container on the grid */
 .m-container {
   max-width: var(--grid-max);
@@ -590,6 +594,22 @@ textarea.m-input { padding-block: var(--space-2); resize: vertical; }
 .m-timeline__label { font-weight: 700; }
 
 .m-stack--tight { gap: var(--space-3); }
+
+/* Windows high contrast and similar replace backgrounds and drop shadows, which
+   is how "you are here" and shipment progress are drawn: use system colours. */
+@media (forced-colors: active) {
+  .m-link[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .m-chip[aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  .m-badge { outline: 1px solid; }
+  .m-timeline__step[data-reached]::before { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+  .m-timeline__step:not(:last-child)::after { forced-color-adjust: none; background: CanvasText; }
+  .m-timeline__step[aria-current="step"]::before { background: Highlight; border-color: Highlight; }
+}
 
 /* One-click buying: a secondary button with a sentence saying what it will do */
 .m-one-click { display: grid; gap: var(--space-2); justify-items: start; }
