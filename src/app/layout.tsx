@@ -10,7 +10,9 @@ const archivo = Archivo({
   subsets: ["latin"],
 });
 
+// Only for codes on the checkout and order pages, so other pages don't preload it.
 const jetbrainsMono = JetBrains_Mono({
+  preload: false,
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
