@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProductArt } from "@/components/product-art";
 import { formatPrice, getCategoryLabel, getProduct, getProducts } from "@/lib/catalog";
+import { RETURN_WINDOW_DAYS } from "@/lib/returns";
+import { describeDays, FREE_SHIPPING_FROM, getDeliveryOption } from "@/lib/shipping";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,33 +26,55 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   return (
-    <div className="m-stack">
-      <p className="m-back">
-        <Link href={`/shop?category=${product.category}`}>← {getCategoryLabel(product.category)}</Link>
-      </p>
+    <>
+      <Breadcrumbs
+        parents={[
+          { label: "Shop", href: "/shop" },
+          { label: getCategoryLabel(product.category), href: `/shop?category=${product.category}` },
+        ]}
+        current={product.name}
+      />
 
-      <div className="m-split">
-        <ProductArt category={product.category} slug={product.slug} className="m-art" />
+      <div className="s-product">
+        <div className="s-well s-well--hero">
+          <ProductArt category={product.category} slug={product.slug} />
+        </div>
 
-        <div className="m-stack">
-          <p className="m-label">{getCategoryLabel(product.category)}</p>
-          <h1 className="m-heading-1">{product.name}</h1>
-          <p className="m-price m-price--large">{formatPrice(product.price)}</p>
-          <p className="m-lede">{product.summary}</p>
+        <div className="s-product__buy s-stack">
+          <h1 className="heading-1">{product.name}</h1>
+          <p className="heading-3 s-num">{formatPrice(product.price)}</p>
+          <p className="s-muted">{product.summary}</p>
           <AddToCart slug={product.slug} name={product.name} />
+        </div>
 
-          <section className="m-section" aria-labelledby="details">
-            <h2 id="details" className="m-label">
+        <div className="s-columns">
+          <section className="s-stack" aria-labelledby="details">
+            <h2 id="details" className="heading-3">
               Details
             </h2>
-            <ul className="m-specs">
+            <ul className="s-specs ui">
               {product.details.map((d) => (
                 <li key={d}>{d}</li>
               ))}
             </ul>
           </section>
+
+          <section className="s-stack" aria-labelledby="delivery">
+            <h2 id="delivery" className="heading-3">
+              Delivery and returns
+            </h2>
+            <ul className="s-specs ui">
+              <li>
+                {product.price >= FREE_SHIPPING_FROM
+                  ? "Standard delivery is free on this one"
+                  : `Standard delivery is free on orders of ${formatPrice(FREE_SHIPPING_FROM)} or more`}
+              </li>
+              <li>Arrives in {describeDays(getDeliveryOption("standard"))}</li>
+              <li>Free returns for {RETURN_WINDOW_DAYS} days</li>
+            </ul>
+          </section>
         </div>
       </div>
-    </div>
+    </>
   );
 }

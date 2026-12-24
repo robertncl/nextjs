@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LocalTime } from "@/components/local-time";
 import { getOrder } from "@/lib/orders";
 import { describeCard } from "@/lib/payment";
@@ -16,20 +16,21 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
   if (!order) notFound();
 
   const eligibility = returnEligibility(order, trackShipment(order.createdAt).deliveredAt);
-  const back = (
-    <p className="m-back">
-      <Link href={`/orders/${order.id}`}>← Back to your order</Link>
-    </p>
-  );
 
   return (
     <>
-      <div className="m-intro">
-        {back}
-        <p className="m-label">Order {order.id.slice(0, 8).toUpperCase()}</p>
-        <h1 className="m-display">Return items</h1>
+      <Breadcrumbs
+        parents={[
+          { label: "Shop", href: "/shop" },
+          { label: `Order ${order.id.slice(0, 8).toUpperCase()}`, href: `/orders/${order.id}` },
+        ]}
+        current="Return items"
+      />
+
+      <div className="s-stack s-stack--tight">
+        <h1 className="heading-1">Return items</h1>
         {eligibility.ok && (
-          <p className="m-lede">
+          <p className="s-lede">
             You have {RETURN_WINDOW_DAYS} days from delivery to return items, until{" "}
             <LocalTime iso={eligibility.deadline} dateOnly />. Returns are free.
           </p>
@@ -44,7 +45,7 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
           card={describeCard(order.payment)}
         />
       ) : (
-        <p className="m-lede">
+        <p className="s-lede">
           {eligibility.reason === "not-delivered" && "You can return items once your order has been delivered."}
           {eligibility.reason === "all-returned" && "Everything in this order has already been returned."}
           {eligibility.reason === "window-closed" && (

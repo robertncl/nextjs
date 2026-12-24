@@ -64,22 +64,33 @@ export function OneClickBuy({ lines, onBought }: { lines: CartLines; onBought?: 
   }
 
   return (
-    <div className="m-one-click">
+    <div className="s-one-click">
       {wallet && items.length > 0 && (
         <>
-          <button className="m-btn" type="button" onClick={buy} disabled={pending || placed} aria-describedby={termsId}>
+          <button
+            className="acme-btn acme-btn--secondary acme-btn--lg acme-btn--block"
+            type="button"
+            onClick={buy}
+            disabled={pending || placed}
+            aria-describedby={termsId}
+          >
             {placed ? "Order placed" : pending ? "Placing order…" : `Buy now · ${formatPrice(total)}`}
           </button>
-          <p className="m-hint" id={termsId}>
+          <p className="caption s-muted" id={termsId}>
             One click charges your {wallet.card} and ships by {wallet.deliveryLabel.toLowerCase()} delivery to{" "}
-            {wallet.name}, {wallet.address}.{" "}
-            <button className="m-text-btn" type="button" onClick={forget} disabled={pending || placed}>
-              Forget these details
-            </button>
+            {wallet.name}, {wallet.address}.
           </p>
+          <button
+            className="acme-btn acme-btn--ghost acme-btn--sm"
+            type="button"
+            onClick={forget}
+            disabled={pending || placed}
+          >
+            Forget these details
+          </button>
         </>
       )}
-      <p className="m-status" role="status">
+      <p className="ui s-strong" role="status">
         {placed ? "Order placed. Opening your order…" : message}
       </p>
     </div>

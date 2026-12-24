@@ -4,18 +4,20 @@ import { NavLink } from "@/components/nav-link";
 
 export function SiteHeader() {
   return (
-    <header className="m-header">
-      <div className="m-container m-header__inner">
-        <Link className="m-product" href="/">
-          Pet Store
-        </Link>
-        <nav className="m-nav" aria-label="Primary">
-          <NavLink href="/">Home</NavLink>
-          <NavLink href="/shop">Shop</NavLink>
-        </nav>
-        <div className="m-nav m-header__end">
-          <CartLink />
-        </div>
+    <header className="acme-topbar s-bar">
+      <Link className="acme-wordmark" href="/">
+        <span className="acme-wordmark__mark" aria-hidden="true">
+          A
+        </span>
+        ACME
+      </Link>
+      <span className="acme-topbar__title s-store-name">Pet Store</span>
+      <nav className="acme-topbar__nav" aria-label="Primary">
+        <NavLink href="/">Home</NavLink>
+        <NavLink href="/shop">Shop</NavLink>
+      </nav>
+      <div className="acme-topbar__actions">
+        <CartLink />
       </div>
     </header>
   );

@@ -39,20 +39,16 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
 
   return (
     <>
-      <div className="m-intro">
-        <p className="m-label">Shop</p>
-        <h1 className="m-display">{heading}</h1>
-      </div>
-
-      <div className="m-filters">
+      <div className="s-shop-head">
+        <h1 className="heading-1">{heading}</h1>
         <search>
-          <Form action="/shop" className="m-search">
-            <label className="m-label" htmlFor="q">
-              Search products
-            </label>
-            <div className="m-search__row">
+          <Form action="/shop" className="s-search">
+            <div className="acme-field">
+              <label className="acme-label" htmlFor="q">
+                Search products
+              </label>
               <input
-                className="m-input"
+                className="acme-input"
                 type="search"
                 id="q"
                 name="q"
@@ -61,47 +57,49 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
                 autoComplete="off"
                 enterKeyHint="search"
               />
-              {category && <input type="hidden" name="category" value={category} />}
-              <button className="m-btn" type="submit">
-                Search
-              </button>
             </div>
+            {category && <input type="hidden" name="category" value={category} />}
+            <button className="acme-btn acme-btn--secondary" type="submit">
+              Search
+            </button>
           </Form>
         </search>
-
-        <nav aria-label="Categories">
-          <ul className="m-chips">
-            <li>
-              <Link className="m-chip" href={shopHref(undefined, query)} aria-current={!category ? "page" : undefined}>
-                All
-              </Link>
-            </li>
-            {CATEGORIES.map((c) => (
-              <li key={c.id}>
-                <Link
-                  className="m-chip"
-                  href={shopHref(c.id, query)}
-                  aria-current={category === c.id ? "page" : undefined}
-                >
-                  {c.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </div>
 
-      <section className="m-section" aria-labelledby="results">
-        <h2 id="results" className="m-heading-2">
+      <nav aria-label="Categories">
+        <ul className="acme-tabs s-tabs">
+          <li>
+            <Link className="acme-tab" href={shopHref(undefined, query)} aria-current={!category ? "page" : undefined}>
+              All
+              <span className="acme-tab__count">{searchProducts({ query }).length}</span>
+            </Link>
+          </li>
+          {CATEGORIES.map((c) => (
+            <li key={c.id}>
+              <Link
+                className="acme-tab"
+                href={shopHref(c.id, query)}
+                aria-current={category === c.id ? "page" : undefined}
+              >
+                {c.label}
+                <span className="acme-tab__count">{searchProducts({ category: c.id, query }).length}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <section className="s-stack" aria-labelledby="results">
+        <h2 id="results" className={query ? "heading-3" : "acme-visually-hidden"}>
           {query ? <>Results for “{query}”</> : heading}
         </h2>
-        <p className="m-label" role="status">
+        <p className="s-muted ui" role="status">
           {products.length} {products.length === 1 ? "product" : "products"}
         </p>
         {products.length > 0 ? (
           <ProductGrid products={products} />
         ) : (
-          <p className="m-lede">
+          <p className="s-lede">
             Nothing matches that search. Try another word, or{" "}
             <Link href={shopHref(category, "")}>clear the search</Link>.
           </p>

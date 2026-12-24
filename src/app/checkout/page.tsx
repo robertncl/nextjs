@@ -6,10 +6,7 @@ export const metadata: Metadata = { title: "Checkout" };
 export default function CheckoutPage() {
   return (
     <>
-      <div className="m-intro">
-        <p className="m-label">Checkout</p>
-        <h1 className="m-display">Ship and pay</h1>
-      </div>
+      <h1 className="heading-1">Ship and pay</h1>
       <CheckoutForm />
     </>
   );
