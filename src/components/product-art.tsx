@@ -1,6 +1,6 @@
 import type { CategoryId } from "@/lib/catalog";
 
-// Pictograms drawn on the system's icon grid: 24px, 2px stroke, square caps. A
+// Pictograms drawn on the system's icon grid: 24px, one weight, round caps. A
 // name always sits next to them, so they are decorative.
 const CATEGORY_SHAPES: Record<CategoryId, React.ReactNode> = {
   dogs: (
@@ -142,24 +142,15 @@ const PRODUCT_SHAPES: Record<string, React.ReactNode> = {
   ),
 };
 
-export function ProductArt({
-  category,
-  slug,
-  className,
-}: {
-  category: CategoryId;
-  slug?: string;
-  className?: string;
-}) {
+export function ProductArt({ category, slug }: { category: CategoryId; slug?: string }) {
   return (
     <svg
-      className={className}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
       {(slug && PRODUCT_SHAPES[slug]) || CATEGORY_SHAPES[category]}

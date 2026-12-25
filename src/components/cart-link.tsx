@@ -1,23 +1,36 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { NavLink } from "@/components/nav-link";
 import { priceLines } from "@/lib/cart";
 import { useCart } from "@/lib/cart-store";
 
-export function CartLink() {
-  const pathname = usePathname();
+function CartCount() {
   const { count } = priceLines(useCart());
-
+  if (count === 0) return null;
   return (
-    <Link className="m-link" href="/cart" aria-current={pathname === "/cart" ? "page" : undefined}>
-      Cart
-      {count > 0 && (
-        <span className="m-badge">
-          {count}
-          <span className="m-visually-hidden"> {count === 1 ? "item" : "items"}</span>
-        </span>
-      )}
-    </Link>
+    <span className="acme-tab__count">
+      {count}
+      <span className="acme-visually-hidden"> {count === 1 ? "item" : "items"}</span>
+    </span>
+  );
+}
+
+export function CartLink() {
+  return (
+    <NavLink href="/cart">
+      Cart <CartCount />
+    </NavLink>
+  );
+}
+
+// The same link for the tab bar on phones: an icon over the label.
+export function CartTab({ icon }: { icon: React.ReactNode }) {
+  return (
+    <NavLink href="/cart" className="acme-tabbar__item">
+      {icon}
+      <span>
+        Cart <CartCount />
+      </span>
+    </NavLink>
   );
 }

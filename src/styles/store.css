@@ -1,0 +1,335 @@
+/* The store's own layout and patterns, built on the ACME tokens. Anything the
+   design system already has (buttons, cards, inputs, lists, tables, badges,
+   alerts, bars) comes from acme/components.css as .acme-* classes. */
+
+/* Skip link: the first Tab stop, visible only while it has focus. */
+.s-skip { position: absolute; top: var(--acme-space-2); left: var(--acme-space-2); z-index: 3; }
+.s-skip:not(:focus, :active) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-height: 0; padding: 0; overflow: hidden; }
+
+/* ---- Page frame ---------------------------------------------------------- */
+/* Bars run the full width; their content lines up with the 1200px container. */
+.s-bar { padding-inline: max(var(--acme-gutter), calc((100% - 75rem) / 2)); }
+.s-page {
+  min-height: 100vh;
+  /* On phones 100vh ignores the browser's toolbars and makes short pages scroll */
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.s-main {
+  flex-grow: 1;
+  width: 100%;
+  padding-block: var(--acme-space-10) var(--acme-space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--acme-space-8);
+}
+.s-main:focus { outline: none; }
+/* Clear space around the wordmark is at least the height of its mark. */
+.s-store-name { margin-inline-start: var(--acme-space-1); white-space: nowrap; }
+.s-footer {
+  margin: 0;
+  padding-block: var(--acme-space-6);
+  border-block-start: 1px solid var(--acme-color-border);
+  background: var(--acme-color-surface);
+  color: var(--acme-color-text-muted);
+}
+.acme-tabbar { z-index: 2; }
+
+@media (max-width: 639.98px) {
+  .s-main { padding-block: var(--acme-space-5) var(--acme-space-8); gap: var(--acme-space-6); }
+  /* The tab bar carries the cart on phones. */
+  .acme-topbar { gap: var(--acme-space-6); }
+  .acme-topbar__actions { display: none; }
+}
+
+/* ---- Type and stacks ------------------------------------------------------ */
+.s-main :is(h1, h2, h3, p, ul, ol, dl, dd, fieldset) { margin: 0; }
+.s-main :is(ul, ol) { padding: 0; list-style: none; }
+.s-muted { color: var(--acme-color-text-muted); }
+.s-strong { font-weight: 600; }
+.s-num { font-variant-numeric: tabular-nums; }
+.s-code { font-family: var(--acme-font-mono); font-size: 0.9em; color: var(--acme-color-text); }
+.s-lede { max-width: 44rem; color: var(--acme-color-text-muted); }
+.s-block { display: block; }
+.s-pre { white-space: pre-line; }
+
+.s-stack { display: flex; flex-direction: column; gap: var(--acme-space-5); min-width: 0; }
+.s-stack--tight { gap: var(--acme-space-3); }
+.s-stack--loose { gap: var(--acme-space-10); }
+.s-stack--start { align-items: flex-start; }
+.s-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--acme-space-2); }
+.s-between { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--acme-space-3); }
+
+@media (max-width: 639.98px) {
+  .s-main .display { font-size: var(--acme-text-4xl); }
+  .s-main .heading-1 { font-size: var(--acme-text-3xl); }
+}
+
+/* A live region has to exist before it has anything to say: until then it takes
+   no space in its stack. */
+.s-foot > [role="status"]:empty,
+.s-one-click > [role="status"]:empty { margin-block-start: calc(var(--acme-space-3) * -1); }
+
+/* Main column plus a 360px aside; one column until both fit. */
+.s-split { display: grid; gap: var(--acme-space-10) var(--acme-space-12); align-items: start; }
+.s-split > * { min-width: 0; }
+@media (min-width: 56rem) {
+  .s-split { grid-template-columns: minmax(0, 1fr) 22.5rem; }
+}
+
+/* A section in the aside, opened by a hairline. */
+.s-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--acme-space-3);
+  padding-block-start: var(--acme-space-5);
+  border-block-start: 1px solid var(--acme-color-border);
+}
+/* The aside as one card: summary, order, refund. */
+.s-panel { display: flex; flex-direction: column; gap: var(--acme-space-4); }
+
+/* ---- Product art ------------------------------------------------------------ */
+.s-well {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--acme-color-border);
+  border-radius: var(--acme-radius-md);
+  background: var(--acme-color-surface);
+}
+.s-well--sm { inline-size: 4rem; block-size: 4rem; }
+.s-well--sm svg { inline-size: 2.25rem; block-size: 2.25rem; }
+.s-well--hero { aspect-ratio: 16 / 9; border-radius: var(--acme-radius-lg); }
+.s-well--hero svg { inline-size: auto; block-size: 50%; stroke-width: 1; }
+
+/* ---- Home -------------------------------------------------------------------- */
+@media (min-width: 640px) { .s-main:has(.s-hero) { gap: var(--acme-space-12); } }
+.s-hero { display: grid; gap: var(--acme-space-8) var(--acme-space-12); align-items: center; }
+@media (min-width: 56rem) { .s-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.s-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--acme-space-6); }
+.s-facts > div { border-block-start: 1px solid var(--acme-color-border); padding-block-start: var(--acme-space-4); display: grid; align-content: start; gap: var(--acme-space-1); }
+
+@media (max-width: 639.98px) { .s-btn-wide { inline-size: 100%; } }
+
+/* ---- Cards --------------------------------------------------------------------- */
+/* The heading link covers the card, so its name stays short for screen readers;
+   hover and focus are drawn on the card. */
+.s-card { position: relative; }
+.s-card__link { color: inherit; text-decoration: none; }
+.s-card__link:hover { color: inherit; }
+.s-card__link::after { content: ""; position: absolute; inset: 0; }
+.s-card .s-card__link:focus-visible { outline: none; }
+.s-card:has(.s-card__link:focus-visible) { outline: 2px solid var(--acme-color-focus); outline-offset: 2px; }
+.s-card .acme-card__media { color: var(--acme-color-text); }
+.s-card .acme-card__media svg { inline-size: 4.5rem; block-size: 4.5rem; }
+.s-card .acme-card__title { margin-block-end: var(--acme-space-1); }
+.s-card__price { margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--acme-space-6); }
+.s-grid > li { display: grid; min-width: 0; }
+
+.s-pets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--acme-space-4); }
+.s-pets--row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.s-pet { flex-direction: row; align-items: center; gap: var(--acme-space-4); padding: var(--acme-space-5); }
+.s-pet > svg { flex: none; inline-size: 2.75rem; block-size: 2.75rem; }
+
+@media (max-width: 639.98px) {
+  .s-pets { gap: var(--acme-space-3); }
+  .s-pet { gap: var(--acme-space-3); padding: var(--acme-space-4); }
+  .s-pet > svg { inline-size: 2rem; block-size: 2rem; }
+
+  /* Two across on phones: one full-width card per product makes the shop endless.
+     The summary is on the product page. */
+  .s-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--acme-space-3); }
+  .s-grid .acme-card__body { padding: var(--acme-space-3); }
+  .s-grid .acme-card__footer { padding: var(--acme-space-2) var(--acme-space-3); }
+  .s-card__summary { display: none; }
+
+  /* A short set, such as the popular products, reads as a list instead. */
+  .s-main .s-grid--rows { display: block; margin-inline: calc(var(--acme-gutter) * -1); }
+  .s-grid--rows .s-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--acme-space-3);
+    min-block-size: 4rem;
+    padding: var(--acme-space-2) var(--acme-gutter);
+    border: 0;
+    border-block-end: 1px solid var(--acme-color-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .s-grid--rows .s-card:has(.s-card__link:focus-visible) { outline-offset: -2px; }
+  .s-grid--rows .acme-card__media { grid-row: 1 / 3; inline-size: 3rem; block-size: 3rem; border: 1px solid var(--acme-color-border); border-radius: var(--acme-radius-md); }
+  .s-grid--rows .acme-card__media svg { inline-size: 1.75rem; block-size: 1.75rem; }
+  .s-grid--rows .acme-card__body { padding: 0; align-self: end; }
+  .s-grid--rows .acme-card__title { margin: 0; font-weight: 500; }
+  .s-grid--rows .acme-card__footer { display: contents; }
+  .s-grid--rows .s-card__category { grid-column: 2; grid-row: 2; align-self: start; }
+  .s-grid--rows .s-card__price { grid-column: 3; grid-row: 1 / 3; }
+}
+
+/* ---- Shop ------------------------------------------------------------------------ */
+.s-shop-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--acme-space-5); }
+.s-shop-head search { flex: 0 1 26rem; min-width: min(100%, 18rem); }
+.s-search { display: flex; align-items: flex-end; gap: var(--acme-space-2); }
+.s-search .acme-field { flex: 1; min-width: 0; }
+@media (max-width: 639.98px) { .s-shop-head search { flex-basis: 100%; } }
+
+/* Categories are links to their own URLs, drawn as the system's tabs. */
+.s-tabs { overflow-x: auto; overflow-y: hidden; }
+.s-tabs .acme-tab { display: block; margin-block-end: 0; text-decoration: none; white-space: nowrap; }
+.s-tabs .acme-tab:focus-visible { outline-offset: -2px; }
+.s-tabs .acme-tab[aria-current="page"] { border-block-end-color: var(--acme-color-text); color: var(--acme-color-text); }
+
+/* ---- Product ------------------------------------------------------------------------ */
+/* On wide screens the buying panel sits beside the art and the facts; on phones
+   it comes straight after the art. */
+.s-product { display: grid; gap: var(--acme-space-8) var(--acme-space-12); align-items: start; }
+.s-product > * { min-width: 0; }
+@media (min-width: 56rem) {
+  .s-product { grid-template-columns: minmax(0, 1fr) 22.5rem; grid-template-rows: auto 1fr; }
+  .s-product__buy { grid-column: 2; grid-row: 1 / 3; }
+}
+.s-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--acme-space-8); }
+.s-specs { border-block-start: 1px solid var(--acme-color-border); }
+.s-specs > li { padding-block: var(--acme-space-3); border-block-end: 1px solid var(--acme-color-border); }
+
+.s-one-click { display: flex; flex-direction: column; align-items: flex-start; gap: var(--acme-space-3); }
+.s-product .s-one-click { padding-block-start: var(--acme-space-5); border-block-start: 1px solid var(--acme-color-border); }
+
+/* The primary action of a phone screen stays within reach, above the tab bar,
+   with the message about what it did above it. */
+.s-foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--acme-space-3); }
+.s-foot > [role="status"] { inline-size: 100%; }
+@media (max-width: 639.98px) {
+  /* Fields scrolled to on focus stop clear of the pinned bars. */
+  html:has(.s-foot) { scroll-padding-block-end: 9.5rem; }
+  .s-foot {
+    flex-direction: column-reverse;
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: calc(3.5rem + 1px + var(--acme-safe-bottom));
+    z-index: 1;
+    padding: var(--acme-space-3) var(--acme-gutter);
+    border-block-start: 1px solid var(--acme-color-border);
+    background: var(--acme-color-canvas);
+  }
+  /* Room to scroll the page's last lines clear of it. */
+  .s-page:has(.s-foot) .s-footer { padding-block-end: calc(var(--acme-space-6) + 4.5rem); }
+}
+
+/* ---- Cart ------------------------------------------------------------------------------- */
+/* A list that lines up as a table on wide screens and stacks on phones. */
+.s-cart__head, .s-cart__line { display: grid; column-gap: var(--acme-space-4); align-items: center; }
+.s-cart__head {
+  padding: var(--acme-space-2) var(--acme-space-3);
+  border-block: 1px solid var(--acme-color-border);
+  background: var(--acme-color-surface);
+  color: var(--acme-color-text-muted);
+}
+.s-cart__line { padding: var(--acme-space-3); border-block-end: 1px solid var(--acme-color-border); }
+.s-cart__name { font-size: var(--acme-text-sm); letter-spacing: normal; line-height: var(--acme-leading-normal); }
+.s-cart__price { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+.s-qty { inline-size: 5rem; }
+@media (min-width: 640px) {
+  .s-cart__head, .s-cart__line { grid-template-columns: 4rem minmax(0, 1fr) 5rem 5.5rem 5rem; }
+  .s-cart__head > :first-child { grid-column: 1 / 3; }
+  .s-cart__head > :nth-child(3) { text-align: end; }
+  .s-cart__remove { justify-self: end; }
+}
+@media (max-width: 639.98px) {
+  .s-cart__head { display: none; }
+  .s-cart { border-block-start: 1px solid var(--acme-color-border); }
+  .s-cart__line { grid-template-columns: 4rem auto minmax(0, 1fr) auto; row-gap: var(--acme-space-2); padding: var(--acme-space-4) 0; }
+  .s-cart__line .s-well { grid-row: 1 / 3; align-self: start; }
+  .s-cart__info { grid-column: 2 / 4; }
+  .s-cart__name { font-size: var(--acme-text-md); }
+  .s-cart__price { grid-column: 4; grid-row: 1; align-self: start; }
+  .s-cart__line .s-qty { grid-column: 2; grid-row: 2; }
+  .s-cart__remove { grid-column: 3 / 5; grid-row: 2; justify-self: start; }
+}
+
+/* ---- Order summary ----------------------------------------------------------------------- */
+.s-lines { display: flex; flex-direction: column; gap: var(--acme-space-3); }
+.s-line { display: flex; justify-content: space-between; gap: var(--acme-space-4); }
+.s-totals { display: flex; flex-direction: column; gap: var(--acme-space-2); font-size: var(--acme-text-sm); }
+.s-totals > div { display: flex; justify-content: space-between; gap: var(--acme-space-4); }
+.s-totals dt { color: var(--acme-color-text-muted); }
+.s-totals dd { font-variant-numeric: tabular-nums; }
+.s-totals .s-totals__grand :is(dt, dd) { font-weight: 600; color: var(--acme-color-text); }
+.s-lines + .s-totals { padding-block-start: var(--acme-space-4); border-block-start: 1px solid var(--acme-color-border); }
+
+.s-order-table tfoot :is(th, td) {
+  border: 0;
+  background: none;
+  padding-block: var(--acme-space-2);
+  font-size: var(--acme-text-sm);
+  font-weight: 400;
+}
+.s-order-table tfoot tr:last-child :is(th, td) { font-weight: 600; color: var(--acme-color-text); }
+
+/* ---- Forms ---------------------------------------------------------------------------------- */
+.s-field { display: grid; align-content: start; gap: var(--acme-space-2); min-width: 0; }
+.s-field > .acme-input { inline-size: 100%; }
+.s-field > .s-qty { inline-size: 5rem; }
+/* The line under a field is always there, so an error appearing on blur doesn't
+   move the next field out from under a click. It doubles as the gap. */
+.s-fields { display: grid; gap: var(--acme-space-2); }
+.s-message { min-block-size: 1.125rem; display: flex; gap: var(--acme-space-1); align-items: flex-start; }
+.s-message svg { flex: none; margin-block-start: 0.1875rem; }
+.s-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--acme-space-2) var(--acme-space-4); }
+.acme-input:user-invalid { border-color: var(--acme-color-danger); }
+.s-fieldset { min-width: 0; padding: 0; border: 0; }
+.s-fieldset > legend { padding: 0; margin-block-end: var(--acme-space-5); }
+
+/* Radio options as full-width rows: the whole row is the label, so it's all clickable. */
+.s-option { cursor: pointer; }
+.s-option:hover { background: var(--acme-color-surface); }
+.s-option:has(input:checked) { background: var(--acme-color-selected-soft); }
+.s-option:has(input:focus-visible) { outline: 2px solid var(--acme-color-focus); outline-offset: -2px; }
+.s-option input { inline-size: 1rem; block-size: 1rem; margin: 0; flex: none; }
+.s-option input:focus-visible { outline: none; }
+.s-test-cards td { vertical-align: middle; }
+.s-test-cards .s-code { white-space: nowrap; }
+.s-test-cards .acme-table__num { inline-size: 1px; }
+
+/* ---- Order tracking --------------------------------------------------------------------------- */
+/* A bar per step across wide screens, a row per step on phones. */
+.s-steps { display: grid; font-size: var(--acme-text-sm); }
+.s-step { color: var(--acme-color-text-subtle); }
+.s-step[data-reached] { color: var(--acme-color-text); }
+.s-step__label { display: flex; align-items: center; gap: var(--acme-space-2); font-weight: 500; }
+.s-step__label svg { flex: none; }
+.s-step__time { color: var(--acme-color-text-muted); }
+@media (min-width: 640px) {
+  .s-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--acme-space-4); }
+  .s-step { border-block-start: 2px solid var(--acme-color-border); padding-block-start: var(--acme-space-3); }
+  .s-step[data-reached] { border-color: var(--acme-color-text); }
+  .s-step__time { font-size: var(--acme-text-xs); }
+}
+@media (max-width: 639.98px) {
+  .s-step { display: flex; align-items: center; justify-content: space-between; gap: var(--acme-space-3); min-block-size: 2.75rem; border-block-end: 1px solid var(--acme-color-border); }
+  /* Steps not reached yet keep their label in line with the ticked ones. */
+  .s-step:not([data-reached]) .s-step__label { padding-inline-start: calc(1rem + var(--acme-space-2)); }
+}
+/* Times are blank until the browser fills them in (see LocalTime): a zero-width
+   space holds the line open so nothing below moves when they appear. */
+time:empty::before { content: "\200b"; }
+
+.s-returns > li { display: grid; gap: var(--acme-space-2); padding-block: var(--acme-space-3); border-block-start: 1px solid var(--acme-color-border); }
+.s-returns { inline-size: 100%; }
+
+/* Windows high contrast drops backgrounds and shadows, which is how "you are
+   here" and the chosen delivery are drawn. */
+@media (forced-colors: active) {
+  .acme-topbar__link[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .s-tabs .acme-tab { border-block-end-color: Canvas; }
+  .s-tabs .acme-tab[aria-current="page"] { border-block-end-color: Highlight; }
+  .acme-tabbar__item[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .acme-tab__count { outline: 1px solid; }
+  .s-step { border-color: GrayText; }
+  .s-step[data-reached] { border-color: CanvasText; }
+}

@@ -18,11 +18,11 @@ export function CartView() {
   // flash "Your cart is empty" while the order page loads.
   const [bought, setBought] = useState(false);
 
-  if (!hydrated) return <p className="m-lede">Loading your cart…</p>;
+  if (!hydrated) return <p className="s-lede">Loading your cart…</p>;
 
   if (bought) {
     return (
-      <p className="m-lede" role="status">
+      <p className="s-lede" role="status">
         Order placed. Opening your order…
       </p>
     );
@@ -30,35 +30,39 @@ export function CartView() {
 
   if (items.length === 0) {
     return (
-      <div className="m-stack">
-        <p className="m-lede">Your cart is empty.</p>
-        <p className="m-back">
-          <Link className="m-btn m-btn--primary" href="/shop">
-            Browse products
-          </Link>
-        </p>
+      <div className="s-stack s-stack--start">
+        <p className="s-lede">Your cart is empty. The dog has suggestions.</p>
+        <Link className="acme-btn acme-btn--primary" href="/shop">
+          Browse products
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="m-split m-split--aside">
-      <ul className="m-cart" aria-label="Items in your cart">
-        {items.map(({ product, quantity, lineTotal }) => (
-          <li key={product.slug} className="m-cart__line">
-            <ProductArt category={product.category} slug={product.slug} />
-            <div className="m-cart__info">
-              <h2 className="m-cart__name">
-                <Link href={`/products/${product.slug}`}>{product.name}</Link>
-              </h2>
-              <p className="m-label">{formatPrice(product.price)} each</p>
-              <div className="m-cart__controls">
-                <label className="m-label" htmlFor={`qty-${product.slug}`}>
-                  Qty
-                </label>
+    <div className="s-split">
+      <div className="s-stack">
+        <div className="s-cart">
+          <div className="s-cart__head table-header" aria-hidden="true">
+            <span>Item</span>
+            <span>Quantity</span>
+            <span>Total</span>
+          </div>
+          <ul aria-label="Items in your cart">
+            {items.map(({ product, quantity, lineTotal }) => (
+              <li key={product.slug} className="s-cart__line">
+                <div className="s-well s-well--sm">
+                  <ProductArt category={product.category} slug={product.slug} />
+                </div>
+                <div className="s-cart__info">
+                  <h2 className="s-cart__name">
+                    <Link href={`/products/${product.slug}`}>{product.name}</Link>
+                  </h2>
+                  <p className="s-muted ui">{formatPrice(product.price)} each</p>
+                </div>
                 <select
-                  className="m-input m-select"
-                  id={`qty-${product.slug}`}
+                  className="acme-input s-qty"
+                  aria-label={`Quantity of ${product.name}`}
                   value={quantity}
                   onChange={(e) => setQuantity(product.slug, Number(e.target.value))}
                 >
@@ -68,44 +72,50 @@ export function CartView() {
                     </option>
                   ))}
                 </select>
-                <button className="m-btn m-btn--quiet" type="button" onClick={() => removeItem(product.slug)}>
-                  Remove<span className="m-visually-hidden"> {product.name}</span>
+                <p className="s-cart__price ui">{formatPrice(lineTotal)}</p>
+                <button
+                  className="acme-btn acme-btn--ghost acme-btn--sm s-cart__remove"
+                  type="button"
+                  onClick={() => removeItem(product.slug)}
+                >
+                  Remove<span className="acme-visually-hidden"> {product.name}</span>
                 </button>
-              </div>
-            </div>
-            <p className="m-price">{formatPrice(lineTotal)}</p>
-          </li>
-        ))}
-      </ul>
-
-      <section className="m-section" aria-labelledby="summary">
-        <h2 id="summary" className="m-heading-2">
-          Summary
-        </h2>
-        <dl className="m-totals" aria-live="polite">
-          <div>
-            <dt>
-              Subtotal ({count} {count === 1 ? "item" : "items"})
-            </dt>
-            <dd>{formatPrice(subtotal)}</dd>
-          </div>
-        </dl>
-        <p className="m-label">Shipping is added at checkout.</p>
-        <p className="m-back">
-          <Link className="m-btn m-btn--primary" href="/checkout">
-            Checkout
-          </Link>
-        </p>
-        <OneClickBuy
-          lines={lines}
-          onBought={() => {
-            setBought(true);
-            clearCart();
-          }}
-        />
-        <p className="m-back">
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="ui">
           <Link href="/shop">Continue shopping</Link>
         </p>
+      </div>
+
+      <section className="acme-card" aria-labelledby="summary">
+        <div className="acme-card__body s-panel">
+          <h2 id="summary" className="heading-3">
+            Summary
+          </h2>
+          <dl className="s-totals" aria-live="polite">
+            <div className="s-totals__grand">
+              <dt>
+                Subtotal ({count} {count === 1 ? "item" : "items"})
+              </dt>
+              <dd>{formatPrice(subtotal)}</dd>
+            </div>
+          </dl>
+          <p className="caption s-muted">Shipping is added at checkout.</p>
+          <div className="s-foot">
+            <Link className="acme-btn acme-btn--primary acme-btn--lg acme-btn--block" href="/checkout">
+              Checkout
+            </Link>
+          </div>
+          <OneClickBuy
+            lines={lines}
+            onBought={() => {
+              setBought(true);
+              clearCart();
+            }}
+          />
+        </div>
       </section>
     </div>
   );

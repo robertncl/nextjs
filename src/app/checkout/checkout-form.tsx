@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { ErrorIcon } from "@/components/error-icon";
+import { FormAlert } from "@/components/form-alert";
 import { OrderSummary } from "@/components/order-summary";
+import { StatusIcon } from "@/components/status-icon";
 import { priceLines } from "@/lib/cart";
 import { clearCart, useCart, useHydrated } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/catalog";
@@ -184,43 +186,45 @@ export function CheckoutForm() {
     if (state.status === "error" && !edited.has(field)) return state.errors[field];
   }
 
-  function controlProps(field: TextField, hint?: string) {
+  function controlProps(field: TextField, hint = false) {
     const error = errorFor(field);
-    const describedBy = [hint, error && `${field}-error`].filter(Boolean).join(" ");
     return {
       id: field,
       name: field,
-      className: "m-input",
+      className: "acme-input",
       required: !OPTIONAL_FIELDS.has(field as CheckoutField),
       "aria-invalid": error ? true : false,
-      "aria-describedby": describedBy || undefined,
+      "aria-describedby": error || hint ? `${field}-error` : undefined,
     };
   }
 
-  function fieldProps(field: TextField, hint?: string) {
+  function fieldProps(field: TextField, hint = false) {
     return { ...controlProps(field, hint), maxLength: ALL_LIMITS[field] };
   }
 
   // The message line is always rendered so showing an error on blur doesn't move
   // the fields below it: a shift between mousedown and mouseup would lose the click.
-  function fieldError(field: FormField) {
+  // A field with a format hint shows it there until there is an error to show.
+  function fieldError(field: FormField, hint?: string) {
     const error = errorFor(field);
     return (
-      <p className="m-error" id={`${field}-error`}>
-        {error && (
+      <p className={error ? "acme-error s-message" : "acme-help s-message"} id={`${field}-error`}>
+        {error ? (
           <>
             <ErrorIcon /> {error}
           </>
+        ) : (
+          hint
         )}
       </p>
     );
   }
 
-  if (!hydrated) return <p className="m-lede">Loading your cart…</p>;
+  if (!hydrated) return <p className="s-lede">Loading your cart…</p>;
 
   if (state.status === "ok") {
     return (
-      <p className="m-lede" role="status">
+      <p className="s-lede" role="status">
         Payment accepted. Opening your order…
       </p>
     );
@@ -228,131 +232,129 @@ export function CheckoutForm() {
 
   if (items.length === 0) {
     return (
-      <div className="m-stack">
-        <p className="m-lede">Your cart is empty, so there is nothing to check out.</p>
-        <p className="m-back">
-          <Link className="m-btn m-btn--primary" href="/shop">
-            Browse products
-          </Link>
-        </p>
+      <div className="s-stack s-stack--start">
+        <p className="s-lede">Your cart is empty, so there is nothing to check out.</p>
+        <Link className="acme-btn acme-btn--primary" href="/shop">
+          Browse products
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="m-split m-split--aside">
+    <div className="s-split">
       <form
         ref={formRef}
-        className="m-form"
+        className="s-stack s-stack--loose"
         onSubmit={onSubmit}
         aria-label="Checkout"
         onBlur={(e) => track(e.target)}
         onInput={(e) => track(e.target, true)}
         onInvalidCapture={(e) => track(e.target)}
       >
-        {state.status === "error" && (
-          <div className="m-alert" role="alert" tabIndex={-1} ref={alertRef}>
-            <ErrorIcon /> {state.message}
+        {state.status === "error" && <FormAlert ref={alertRef}>{state.message}</FormAlert>}
+
+        <section className="s-stack" aria-labelledby="shipping-heading">
+          <h2 id="shipping-heading" className="heading-3">
+            Shipping details
+          </h2>
+          <div className="s-fields">
+            <div className="s-field">
+              <label className="acme-label" htmlFor="name">
+                Full name
+              </label>
+              <input {...fieldProps("name")} type="text" autoComplete="name" enterKeyHint="next" />
+              {fieldError("name")}
+            </div>
+
+            <div className="s-field">
+              <label className="acme-label" htmlFor="email">
+                Email
+              </label>
+              <input
+                {...fieldProps("email")}
+                type="email"
+                pattern={EMAIL_PATTERN}
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
+              />
+              {fieldError("email")}
+            </div>
+
+            <div className="s-field">
+              <label className="acme-label" htmlFor="line1">
+                Street address
+              </label>
+              <input {...fieldProps("line1")} type="text" autoComplete="shipping address-line1" enterKeyHint="next" />
+              {fieldError("line1")}
+            </div>
+
+            <div className="s-field">
+              <label className="acme-label" htmlFor="line2">
+                Apartment, suite or unit <span className="acme-label__optional">(optional)</span>
+              </label>
+              <input {...fieldProps("line2")} type="text" autoComplete="shipping address-line2" enterKeyHint="next" />
+              {fieldError("line2")}
+            </div>
+
+            <div className="s-field-row">
+              <div className="s-field">
+                <label className="acme-label" htmlFor="city">
+                  City
+                </label>
+                <input {...fieldProps("city")} type="text" autoComplete="shipping address-level2" enterKeyHint="next" />
+                {fieldError("city")}
+              </div>
+
+              <div className="s-field">
+                <label className="acme-label" htmlFor="state">
+                  State
+                </label>
+                <select {...controlProps("state")} className="acme-input" autoComplete="shipping address-level1">
+                  <option value="">Choose…</option>
+                  {US_STATES.map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                {fieldError("state")}
+              </div>
+
+              <div className="s-field">
+                <label className="acme-label" htmlFor="zip">
+                  ZIP code
+                </label>
+                <input
+                  {...fieldProps("zip")}
+                  type="text"
+                  inputMode="numeric"
+                  pattern={ZIP_PATTERN}
+                  autoComplete="shipping postal-code"
+                  enterKeyHint="next"
+                />
+                {fieldError("zip")}
+              </div>
+            </div>
           </div>
-        )}
+          <p className="caption s-muted">We ship within the United States only.</p>
+        </section>
 
-        <h2 className="m-heading-2">Shipping details</h2>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="name">
-            Full name
-          </label>
-          <input {...fieldProps("name")} type="text" autoComplete="name" enterKeyHint="next" />
-          {fieldError("name")}
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="email">
-            Email
-          </label>
-          <input
-            {...fieldProps("email")}
-            type="email"
-            pattern={EMAIL_PATTERN}
-            autoComplete="email"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="next"
-          />
-          {fieldError("email")}
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="line1">
-            Street address
-          </label>
-          <input {...fieldProps("line1")} type="text" autoComplete="shipping address-line1" enterKeyHint="next" />
-          {fieldError("line1")}
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="line2">
-            Apartment, suite or unit (optional)
-          </label>
-          <input {...fieldProps("line2")} type="text" autoComplete="shipping address-line2" enterKeyHint="next" />
-          {fieldError("line2")}
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="city">
-            City
-          </label>
-          <input {...fieldProps("city")} type="text" autoComplete="shipping address-level2" enterKeyHint="next" />
-          {fieldError("city")}
-        </div>
-
-        <div className="m-field-row">
-          <div className="m-field">
-            <label className="m-label" htmlFor="state">
-              State
-            </label>
-            <select {...controlProps("state")} className="m-input m-select" autoComplete="shipping address-level1">
-              <option value="">Choose…</option>
-              {US_STATES.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            {fieldError("state")}
-          </div>
-
-          <div className="m-field">
-            <label className="m-label" htmlFor="zip">
-              ZIP code
-            </label>
-            <input
-              {...fieldProps("zip")}
-              type="text"
-              inputMode="numeric"
-              pattern={ZIP_PATTERN}
-              autoComplete="shipping postal-code"
-              enterKeyHint="next"
-            />
-            {fieldError("zip")}
-          </div>
-        </div>
-
-        <p className="m-hint">We ship within the United States only.</p>
-
-        <fieldset className="m-fieldset m-form__heading">
-          <legend className="m-heading-2">Delivery</legend>
+        <fieldset className="s-fieldset s-stack s-stack--tight">
+          <legend className="heading-3">Delivery</legend>
           {state.status === "error" && state.errors.delivery && !edited.has("delivery") && (
-            <p className="m-error" id="delivery-error">
+            <p className="acme-error s-message" id="delivery-error">
               <ErrorIcon /> {state.errors.delivery}
             </p>
           )}
-          <div className="m-options">
+          <div className="acme-list acme-list--inset">
             {DELIVERY_OPTIONS.map((option) => {
               const price = deliveryPrice(option.id, subtotal);
               return (
-                <label key={option.id} className="m-option">
+                <label key={option.id} className="acme-list__row s-option">
                   <input
                     type="radio"
                     name="delivery"
@@ -363,148 +365,181 @@ export function CheckoutForm() {
                       setEdited((s) => (s.has("delivery") ? s : new Set(s).add("delivery")));
                     }}
                   />
-                  <span className="m-option__text">
-                    <span className="m-option__title">{option.label}</span>
-                    <span className="m-option__detail">
+                  <span className="acme-list__body">
+                    <span className="ui">{option.label}</span>
+                    <span className="caption s-muted">
                       {describeDays(option)} · arrives {formatEstimate(estimateDelivery(option.id))}
                     </span>
                   </span>
-                  <span className="m-price">{price === 0 ? "Free" : formatPrice(price)}</span>
+                  <span className="ui s-strong s-num">{price === 0 ? "Free" : formatPrice(price)}</span>
                 </label>
               );
             })}
           </div>
           {deliveryPrice("standard", subtotal) > 0 && (
-            <p className="m-hint">Standard delivery is free on orders of {formatPrice(FREE_SHIPPING_FROM)} or more.</p>
+            <p className="caption s-muted">
+              Standard delivery is free on orders of {formatPrice(FREE_SHIPPING_FROM)} or more.
+            </p>
           )}
         </fieldset>
 
-        <h2 className="m-heading-2 m-form__heading">Payment</h2>
+        <section className="s-stack" aria-labelledby="payment-heading">
+          <h2 id="payment-heading" className="heading-3">
+            Payment
+          </h2>
 
-        <div className="m-note m-test-cards">
-          <p>
-            This is an example store: no real payment is taken and nothing ships. It only takes these test cards, with
-            any future expiry date.
-          </p>
-          <ul>
-            {TEST_CARDS.map((card) => (
-              <li key={card.number}>
-                <code className="m-code">{formatCardNumber(card.number, card.brand)}</code>
-                <span>
-                  {BRAND_LABELS[card.brand]} · {card.result}
-                </span>
-                <button className="m-btn m-btn--quiet" type="button" onClick={() => fillTestCard(card)}>
-                  Use
-                  <span className="m-visually-hidden">
-                    {" "}
-                    {BRAND_LABELS[card.brand]} test card, {card.result.toLowerCase()}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="cardNumber">
-            Card number
-          </label>
-          <input
-            {...fieldProps("cardNumber")}
-            type="text"
-            inputMode="numeric"
-            autoComplete="cc-number"
-            spellCheck={false}
-            enterKeyHint="next"
-          />
-          {fieldError("cardNumber")}
-        </div>
-
-        <div className="m-field">
-          <label className="m-label" htmlFor="cardName">
-            Name on card
-          </label>
-          <input {...fieldProps("cardName")} type="text" autoComplete="cc-name" enterKeyHint="next" />
-          {fieldError("cardName")}
-        </div>
-
-        <div className="m-field-row">
-          <div className="m-field">
-            <label className="m-label" htmlFor="cardExp">
-              Expiry date
-            </label>
-            <span className="m-hint" id="cardExp-hint">
-              MM/YY
+          <div className="acme-alert acme-alert--info">
+            <span className="acme-alert__icon">
+              <StatusIcon status="info" />
             </span>
-            <input
-              {...fieldProps("cardExp", "cardExp-hint")}
-              type="text"
-              autoComplete="cc-exp"
-              spellCheck={false}
-              enterKeyHint="next"
-            />
-            {fieldError("cardExp")}
+            <div>
+              <p className="acme-alert__title">This is an example store</p>
+              <p>
+                No real payment is taken and nothing ships. It only takes these test cards, with any future expiry date.
+              </p>
+            </div>
           </div>
 
-          <div className="m-field">
-            <label className="m-label" htmlFor="cardCvc">
-              Security code
-            </label>
-            <span className="m-hint" id="cardCvc-hint">
-              3 digits, or 4 for Amex
-            </span>
-            <input
-              {...fieldProps("cardCvc", "cardCvc-hint")}
-              type="text"
-              inputMode="numeric"
-              autoComplete="cc-csc"
-              spellCheck={false}
-              enterKeyHint="done"
-            />
-            {fieldError("cardCvc")}
+          <table className="acme-table s-test-cards">
+            <caption className="acme-visually-hidden">Test cards</caption>
+            <thead>
+              <tr>
+                <th scope="col">Test card</th>
+                <th scope="col">What happens</th>
+                <th scope="col">
+                  <span className="acme-visually-hidden">Use this card</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TEST_CARDS.map((card) => (
+                <tr key={card.number}>
+                  <td className="s-code">{formatCardNumber(card.number, card.brand)}</td>
+                  <td>
+                    {BRAND_LABELS[card.brand]} · {card.result}
+                  </td>
+                  <td className="acme-table__num">
+                    <button
+                      className="acme-btn acme-btn--ghost acme-btn--sm"
+                      type="button"
+                      onClick={() => fillTestCard(card)}
+                    >
+                      Use
+                      <span className="acme-visually-hidden">
+                        {" "}
+                        {BRAND_LABELS[card.brand]} test card, {card.result.toLowerCase()}
+                      </span>
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="s-fields">
+            <div className="s-field">
+              <label className="acme-label" htmlFor="cardNumber">
+                Card number
+              </label>
+              <input
+                {...fieldProps("cardNumber")}
+                type="text"
+                inputMode="numeric"
+                autoComplete="cc-number"
+                spellCheck={false}
+                enterKeyHint="next"
+              />
+              {fieldError("cardNumber")}
+            </div>
+
+            <div className="s-field">
+              <label className="acme-label" htmlFor="cardName">
+                Name on card
+              </label>
+              <input {...fieldProps("cardName")} type="text" autoComplete="cc-name" enterKeyHint="next" />
+              {fieldError("cardName")}
+            </div>
+
+            <div className="s-field-row">
+              <div className="s-field">
+                <label className="acme-label" htmlFor="cardExp">
+                  Expiry date
+                </label>
+                <input
+                  {...fieldProps("cardExp", true)}
+                  type="text"
+                  autoComplete="cc-exp"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                />
+                {fieldError("cardExp", "MM/YY")}
+              </div>
+
+              <div className="s-field">
+                <label className="acme-label" htmlFor="cardCvc">
+                  Security code
+                </label>
+                <input
+                  {...fieldProps("cardCvc", true)}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="cc-csc"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                />
+                {fieldError("cardCvc", "3 digits, or 4 for Amex")}
+              </div>
+            </div>
           </div>
-        </div>
 
-        <input type="hidden" name="cart" value={JSON.stringify(lines)} />
-        <input type="hidden" name="checkoutId" value={checkoutId} />
+          <input type="hidden" name="cart" value={JSON.stringify(lines)} />
+          <input type="hidden" name="checkoutId" value={checkoutId} />
 
-        <label className="m-check">
-          <input type="checkbox" name="saveDetails" />
-          <span>
-            Save my details for one-click buying
-            <span className="m-hint">
-              Keeps your name, email, address, delivery choice and a reference to this card (never the card number) for
-              90 days, so you can buy from a product page in one click.
+          <label className="acme-choice">
+            <input type="checkbox" name="saveDetails" />
+            <span>
+              Save my details for one-click buying
+              <span className="s-block caption s-muted">
+                Keeps your name, email, address, delivery choice and a reference to this card (never the card number)
+                for 90 days, so you can buy from a product page in one click.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        </section>
 
-        <p className="m-back">
-          <button className="m-btn m-btn--primary" type="submit" disabled={pending}>
+        <div className="s-foot">
+          <button
+            className="acme-btn acme-btn--primary acme-btn--lg s-btn-wide"
+            type="submit"
+            disabled={pending}
+            aria-busy={pending}
+          >
             {pending ? "Processing payment…" : `Pay ${formatPrice(total)}`}
           </button>
-        </p>
+        </div>
       </form>
 
-      <section className="m-section" aria-labelledby="order">
-        <h2 id="order" className="m-heading-2">
-          Your order
-        </h2>
-        <OrderSummary
-          items={items.map(({ product, quantity, lineTotal }) => ({
-            slug: product.slug,
-            name: product.name,
-            quantity,
-            lineTotal,
-          }))}
-          subtotal={subtotal}
-          shipping={shipping}
-          shippingLabel={getDeliveryOption(delivery).label}
-          total={total}
-        />
-        <p className="m-back">
-          <Link href="/cart">Edit cart</Link>
-        </p>
+      <section className="acme-card" aria-labelledby="order">
+        <div className="acme-card__body s-panel">
+          <h2 id="order" className="heading-3">
+            Your order
+          </h2>
+          <OrderSummary
+            items={items.map(({ product, quantity, lineTotal }) => ({
+              slug: product.slug,
+              name: product.name,
+              quantity,
+              lineTotal,
+            }))}
+            subtotal={subtotal}
+            shipping={shipping}
+            shippingLabel={getDeliveryOption(delivery).label}
+            total={total}
+          />
+          <p className="ui">
+            <Link href="/cart">Edit cart</Link>
+          </p>
+        </div>
       </section>
     </div>
   );

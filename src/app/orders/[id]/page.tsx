@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { LocalTime } from "@/components/local-time";
-import { OrderSummary } from "@/components/order-summary";
+import { OrderTable } from "@/components/order-summary";
+import { Badge, StatusIcon } from "@/components/status-icon";
 import { formatPrice } from "@/lib/catalog";
 import { getOrder } from "@/lib/orders";
 import { describeCard } from "@/lib/payment";
@@ -27,56 +28,57 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <div className="m-intro">
-        <p className="m-label">Order confirmed</p>
-        <h1 className="m-display">Thank you, {order.customer.name}</h1>
-        <p className="m-lede">
-          Your order number is <code className="m-code">{order.id.slice(0, 8).toUpperCase()}</code>. A real store
-          would email a confirmation to {order.customer.email}; this example sends nothing.
+      <div className="s-stack s-stack--tight s-stack--start">
+        <Badge status="success">Order confirmed</Badge>
+        <h1 className="heading-1">Thank you, {order.customer.name}</h1>
+        <p className="s-lede">
+          Your order number is <code className="s-code">{order.id.slice(0, 8).toUpperCase()}</code>. A real store would
+          email a confirmation to {order.customer.email}; this example sends nothing.
         </p>
       </div>
 
-      <div className="m-split m-split--aside">
-        <div className="m-stack m-stack--sections">
-          <section className="m-section" aria-labelledby="delivery">
-            <h2 id="delivery" className="m-heading-2">
+      <div className="s-split">
+        <div className="s-stack s-stack--loose">
+          <section className="s-stack" aria-labelledby="delivery">
+            <h2 id="delivery" className="heading-3">
               {delivered ? "Delivered" : `Arriving ${formatEstimate(shipment.estimate)}`}
             </h2>
-            <p className="m-lede">
+            <p className="s-muted ui">
               {option.label} delivery, {describeDays(option)}. Tracking number{" "}
-              <code className="m-code">{shipment.trackingNumber}</code>
+              <code className="s-code">{shipment.trackingNumber}</code>
             </p>
-            <ol className="m-timeline" aria-label="Shipment progress">
+            <ol className="s-steps" aria-label="Shipment progress">
               {steps.map((step) => (
                 <li
                   key={step.id}
-                  className="m-timeline__step"
+                  className="s-step"
                   data-reached={step.at ? "" : undefined}
                   aria-current={step.id === status ? "step" : undefined}
                 >
-                  <span className="m-timeline__label">
+                  <span className="s-step__label">
+                    {step.at && <StatusIcon status="success" />}
                     {step.label}
-                    <span className="m-visually-hidden">{step.at ? ", done" : ", not yet"}</span>
+                    <span className="acme-visually-hidden">{step.at ? ", done" : ", not yet"}</span>
                   </span>
                   {step.at && (
-                    <span className="m-label">
+                    <span className="s-step__time">
                       <LocalTime iso={step.at} />
                     </span>
                   )}
                 </li>
               ))}
             </ol>
-            <p className="m-note">
-              Nothing really ships from this example store, so orders move one step along {describeDemoStep()}, and
-              this page updates as they do.
+            <p className="caption s-muted">
+              Nothing really ships from this example store, so orders move one step along {describeDemoStep()}, and this
+              page updates as they do.
             </p>
           </section>
 
-          <section className="m-section" aria-labelledby="items">
-            <h2 id="items" className="m-heading-2">
+          <section className="s-stack" aria-labelledby="items">
+            <h2 id="items" className="heading-3">
               Items
             </h2>
-            <OrderSummary
+            <OrderTable
               items={order.items}
               subtotal={order.subtotal}
               shipping={order.shipping}
@@ -86,42 +88,40 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </section>
         </div>
 
-        <div className="m-stack m-stack--sections">
-          <section className="m-section" aria-labelledby="ship-to">
-            <h2 id="ship-to" className="m-heading-2">
+        <div className="s-stack">
+          <section className="s-aside" aria-labelledby="ship-to">
+            <h2 id="ship-to" className="heading-3">
               Shipping to
             </h2>
-            <p className="m-address">{[order.customer.name, ...addressLines(shipment.address)].join("\n")}</p>
+            <p className="s-pre s-muted ui">{[order.customer.name, ...addressLines(shipment.address)].join("\n")}</p>
           </section>
 
-          <section className="m-section" aria-labelledby="payment">
-            <h2 id="payment" className="m-heading-2">
+          <section className="s-aside" aria-labelledby="payment">
+            <h2 id="payment" className="heading-3">
               Payment
             </h2>
-            <p className="m-lede">
+            <p className="s-muted ui">
               {formatPrice(order.payment.amount)} paid with {describeCard(order.payment)}
               {refunded > 0 && <>, {formatPrice(refunded)} refunded</>}
             </p>
           </section>
 
-          <section className="m-section" aria-labelledby="returns-heading" id="returns">
-            <h2 id="returns-heading" className="m-heading-2">
+          <section className="s-aside" aria-labelledby="returns-heading" id="returns">
+            <h2 id="returns-heading" className="heading-3">
               Returns
             </h2>
             {eligibility.ok ? (
               <>
-                <p className="m-lede">
-                  Free returns until <LocalTime iso={eligibility.deadline} dateOnly />, {RETURN_WINDOW_DAYS} days
-                  after delivery.
+                <p className="s-muted ui">
+                  Free returns until <LocalTime iso={eligibility.deadline} dateOnly />, {RETURN_WINDOW_DAYS} days after
+                  delivery.
                 </p>
-                <p className="m-back">
-                  <Link className="m-btn" href={`/orders/${order.id}/return`}>
-                    Return items
-                  </Link>
-                </p>
+                <Link className="acme-btn acme-btn--secondary" href={`/orders/${order.id}/return`}>
+                  Return items
+                </Link>
               </>
             ) : (
-              <p className="m-lede">
+              <p className="s-muted ui">
                 {eligibility.reason === "not-delivered" &&
                   `Once your order is delivered you'll have ${RETURN_WINDOW_DAYS} days to return items for free.`}
                 {eligibility.reason === "all-returned" && "Everything in this order has been returned."}
@@ -133,21 +133,21 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </p>
             )}
             {order.returns.length > 0 && (
-              <ul className="m-returns">
+              <ul className="s-returns ui">
                 {order.returns.map((r) => (
                   <li key={r.id}>
-                    <p className="m-summary-line">
+                    <p className="s-line">
                       <span>
-                        Return code <code className="m-code">{r.code}</code>
+                        Return code <code className="s-code">{r.code}</code>
                       </span>
-                      <span className="m-label">
+                      <span className="s-muted">
                         <LocalTime iso={r.createdAt} />
                       </span>
                     </p>
                     <p>
                       {r.items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}. {reasonLabel(r.reason)}.
                     </p>
-                    <p className="m-lede">
+                    <p className="s-muted ui">
                       {r.refund
                         ? `${formatPrice(r.refund.amount)} refunded to your ${describeCard(order.payment)}.`
                         : "Refund in progress."}{" "}
@@ -159,11 +159,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
 
-          <p className="m-back">
-            <Link className="m-btn" href="/shop">
+          <div className="s-aside">
+            <Link className="acme-btn acme-btn--ghost" href="/shop">
               Keep shopping
             </Link>
-          </p>
+          </div>
         </div>
       </div>
 
